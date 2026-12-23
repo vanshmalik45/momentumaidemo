@@ -3,6 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="Momentum AI live agent demo: AI voice agents that answer calls in Hindi, English and Hinglish, book appointments and send WhatsApp confirmations.">
+<meta name="author" content="Momentum AI">
 <title>Momentum AI live demo</title>
 <link rel="icon" href="assets/mark-dark.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -281,14 +283,14 @@ const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
 
-/* ---------- dates ---------- */
+// dates
 const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
 const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
 const addDays=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d};
 const dlabel=d=>`${DAYS[d.getDay()].slice(0,3)}, ${d.getDate()} ${MON[d.getMonth()]}`;
 const hm=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
 
-/* ---------- icons ---------- */
+// icons
 const IC={
  clinic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11z"/><path d="M12 9v4M10 11h4"/></svg>',
  realty:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
@@ -296,7 +298,7 @@ const IC={
  edu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>'
 };
 
-/* ---------- parsers ---------- */
+// parsers
 const HI=/\b(hai|haan|ha|kya|kal|aaj|parso|mujhe|chahiye|baje|bje|mera|meri|naam|nahi|ji|kitna|kitne|kab|kahan|karna|karni|hoga|dijiye|batao|bataiye|theek|thik|log|liye|aur|wala|wali|subah|shaam|dopahar|raat|ka|ki|ke)\b/;
 const YES=/\b(haan|ha|han|yes|yeah|yep|ok|okay|theek|thik|confirm|sure|done|bilkul|perfect|correct|sahi)\b/;
 const NO=/\b(nahi|nahin|no|nope|change|badal)\b/;
@@ -332,7 +334,7 @@ function pName(t,force){
 }
 const pNum=(t,force,re)=>{const m=t.match(re||/(\d{1,3})\s*(log|people|persons|guests|jan|members|adults)?/i);if(!m)return null;if(!force&&!m[2])return null;return +m[1]};
 
-/* ---------- agents ---------- */
+// agents
 const AGENTS=[
  {id:'clinic',icon:IC.clinic,role:'AI Receptionist',short:'Clinic appointments',
   kb:{business:'Smile Care Dental Clinic',city:'Rohini, Delhi',hours:'10 AM to 8 PM, Monday to Saturday',price:'₹500',extra:'Dr. Mehta and Dr. Kapoor',address:'Sector 7, Rohini, Delhi'},
@@ -415,11 +417,11 @@ const SLOTP={
  course:(t)=>{const m=t.toLowerCase().match(/\b(jee|neet|foundation)\b/);return m?(m[1]==='foundation'?'Foundation':m[1].toUpperCase()):null}
 };
 
-/* ---------- state ---------- */
+// state
 let queue=[],A=AGENTS[0],S=null,timerId=null,t0=0,busy=false,playing=false,session=[];
 const LANG_LBL={hi:'Hinglish',en:'English'};
 
-/* ---------- TTS ---------- */
+// TTS
 let voices=[];
 const loadVoices=()=>{try{voices=speechSynthesis.getVoices();fillVoices()}catch(e){}};
 try{speechSynthesis.onvoiceschanged=loadVoices;loadVoices()}catch(e){}
@@ -434,13 +436,13 @@ function speak(text,caller){return new Promise(res=>{
   u.onend=res;u.onerror=res;speechSynthesis.speak(u);setTimeout(res,9000+text.length*60)}catch(e){res()}})}
 function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 
-/* ---------- waveform ---------- */
+// waveform
 $('wave').innerHTML=Array.from({length:48},()=>'<i></i>').join('');
 const bars=[...$('wave').children];let waveOn=false;
 (function anim(){if(waveOn&&!RM)bars.forEach((b,i)=>b.style.height=(12+Math.abs(Math.sin(Date.now()/160+i*.6))*70*Math.random()+8)+'%');requestAnimationFrame(anim)})();
 const setWave=on=>{waveOn=on;$('wave').classList.toggle('on',on);$('av').classList.toggle('talk',on);if(!on)bars.forEach(b=>b.style.height='8%')};
 
-/* ---------- UI render ---------- */
+// UI render
 function renderAgents(){
  $('agents').innerHTML=AGENTS.map(a=>`<button class="ag" aria-pressed="${a===A}" data-id="${a.id}"><i>${a.icon}</i><div><b>${esc(a.kb.business)}</b><span>${esc(a.role)} · ${esc(a.short)}</span></div></button>`).join('');
  $('kbView').innerHTML=Object.entries(A.kbLabels).map(([k,l])=>`<dt>${esc(l)}</dt><dd>${esc(A.kb[k])}</dd>`).join('');
@@ -465,7 +467,7 @@ function intents(list){$('intent').innerHTML=list.map(([l,ok])=>`<span class="${
 function slotChips(){const names={day:'Day',time:'Time',name:'Name',people:'Guests',bhk:'BHK',budget:'Budget',course:'Course'};
  intents([[S.intent||'Listening',!!S.intent],...A.slots.map(k=>[S.slots[k]?`${names[k]}: ${S.slots[k].label||S.slots[k]}`:names[k],!!S.slots[k]])])}
 
-/* ---------- call lifecycle ---------- */
+// call lifecycle
 function resetSide(){actN=0;$('acts').innerHTML='<li class="empty">Actions appear here as the call happens.</li>';$('actCount').textContent='0 actions';$('wa').innerHTML='<p class="wa-e">Confirmation will appear here</p>';renderCal()}
 async function startCall(){
  stopSpeak();resetSide();$('sumBox').innerHTML='';
@@ -569,7 +571,7 @@ async function playSample(){
   if(S!==me)return;const reply=think(line);await agentSay(reply);if(S&&S.stage==='done'){await finish();return}}
 }
 
-/* ---------- mic ---------- */
+// mic
 const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,recOn=false;
 function toast(t){addMsg('sys',t)}
 $('mic').addEventListener('click',()=>{
@@ -583,7 +585,7 @@ $('mic').addEventListener('click',()=>{
   rec.start()}catch(e){toast('Microphone is not available here. Type as the caller instead.')}
 });
 
-/* ---------- events ---------- */
+// events
 $('agents').addEventListener('click',e=>{const b=e.target.closest('.ag');if(!b)return;if(S)endCall();A=AGENTS.find(a=>a.id===b.dataset.id);renderAgents();$('start').hidden=false;$('tx').hidden=true;$('sumBox').innerHTML='';$('startText').textContent='Play a sample call, or start a live call and talk to the agent yourself in Hindi, English or Hinglish.';resetSide()});
 $('play').addEventListener('click',playSample);
 $('live').addEventListener('click',()=>{playing=false;startCall().then(()=>$('say').focus())});
@@ -595,7 +597,7 @@ document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',
  document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
  if(b.dataset.v==='dash')renderDash(true)}));
 
-/* ---------- dashboard ---------- */
+// dashboard
 const BASE=[
  {time:'13:42',agent:'Smile Care Dental Clinic',caller:'+91 98••• ••214',lang:'Hinglish',out:'Appointment booked',dur:'1:48',sum:'Root canal follow-up, booked Thu 11:30 AM'},
  {time:'13:20',agent:'Skyline Realty',caller:'+91 99••• ••870',lang:'English',out:'Site visit booked',dur:'2:35',sum:'3 BHK, ₹1.6 Cr, Sector 79 visit Sat 5 PM'},
@@ -619,7 +621,7 @@ function renderDash(anim){
  $('calls').innerHTML=[...session,...BASE].map(c=>`<tr><td>${esc(c.time)}</td><td>${esc(c.agent)}</td><td>${esc(c.caller)}</td><td>${esc(c.lang)}</td><td><span class="pill ${OUTC[c.out]||'o-faq'}">${esc(c.out)}</span></td><td>${esc(c.dur)}</td><td style="white-space:normal;min-width:220px">${esc(c.sum)}</td></tr>`).join('');
 }
 
-/* ---------- setup ---------- */
+// setup
 function renderSetup(){
  $('setName').textContent=A.kb.business;
  $('form').innerHTML=Object.entries(A.kbLabels).map(([k,l],i)=>`<label class="${i>3?'w':''}" for="kb-${k}">${esc(l)}<input id="kb-${k}" value="${esc(A.kb[k])}"></label>`).join('');
