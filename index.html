@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Momentum AI live demo</title>
+<link rel="icon" href="assets/mark-dark.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Outfit:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0b0d0a;--p1:#13160f;--p2:#1a1e16;--line:#2a3026;--ink:#eef0e8;--mute:#a3a89c;--lime:#b8e07a;--g:#2f8a56;--g2:#1e5b3a;--red:#ff6b5e;--amber:#f5c451;--wa:#25d366;--ease:cubic-bezier(.2,.8,.2,1)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15.5px/1.5 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Anton,Impact,sans-serif;font-weight:400;line-height:1.05;margin:0}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--lime);outline-offset:2px}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<!-- TOP BAR -->
+<style>
+.top{display:flex;align-items:center;gap:16px;padding:12px 20px;border-bottom:1px solid var(--line);background:#0d100b;position:sticky;top:0;z-index:20;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:18px;margin-right:auto}
+.brand img{height:26px}
+.brand small{font-weight:500;color:var(--mute);font-size:13px;border-left:1px solid var(--line);padding-left:10px}
+.tabs{display:flex;gap:4px;background:var(--p1);border:1px solid var(--line);border-radius:12px;padding:4px}
+.tabs button{border:0;background:transparent;color:var(--mute);padding:8px 14px;border-radius:9px;font-weight:600;min-height:40px}
+.tabs button[aria-selected=true]{background:var(--lime);color:#0b0d0a}
+.livedot{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mute)}
+.livedot::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--wa);box-shadow:0 0 0 0 #25d36680;animation:ping 1.8s infinite}
+@keyframes ping{70%{box-shadow:0 0 0 8px #25d36600}}
+</style>
+<header class="top">
+  <div class="brand"><img src="assets/mark-light.png" alt="">Momentum AI <small>Agent Console</small></div>
+  <nav class="tabs" role="tablist">
+    <button role="tab" aria-selected="true" data-v="live" id="t-live">Live demo</button>
+    <button role="tab" aria-selected="false" data-v="dash" id="t-dash">Dashboard</button>
+    <button role="tab" aria-selected="false" data-v="setup" id="t-setup">Agent setup</button>
+  </nav>
+  <span class="livedot">4 agents online</span>
+</header>
+
+<!-- LIVE VIEW -->
+<style>
+.view{display:none;padding:18px 20px 40px;max-width:1440px;margin:0 auto}
+.view.on{display:block}
+.live{display:grid;grid-template-columns:260px minmax(0,1fr) 340px;gap:16px;align-items:start}
+.panel{background:var(--p1);border:1px solid var(--line);border-radius:18px;padding:16px}
+.ph{font-size:13px;color:var(--mute);font-weight:600;margin:0 0 10px;display:flex;justify-content:space-between;align-items:center}
+.agents{display:grid;gap:8px}
+.ag{display:grid;grid-template-columns:42px minmax(0,1fr);gap:10px;align-items:center;text-align:left;width:100%;background:var(--p2);border:1px solid var(--line);border-radius:14px;padding:10px;transition:border-color .2s,transform .2s var(--ease)}
+.ag:hover{transform:translateX(3px)}
+.ag[aria-pressed=true]{border-color:var(--lime);background:#1d2417}
+.ag i{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:var(--g2);color:var(--lime);font-style:normal}
+.ag i svg{width:22px;height:22px}
+.ag b{display:block;font-size:15px}.ag span{font-size:12.5px;color:var(--mute)}
+.kb{margin-top:14px;font-size:13.5px;color:var(--mute)}
+.kb dt{color:var(--ink);font-weight:600;margin-top:8px}.kb dd{margin:0}
+.demo-note{font-size:12.5px;color:var(--mute);margin-top:12px}
+@media(max-width:1180px){.live{grid-template-columns:minmax(0,1fr) 320px}.live>.left{grid-column:1/-1}.agents{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}.kb{display:none}}
+@media(max-width:820px){.live{grid-template-columns:minmax(0,1fr)}.call{height:78vh}}
+</style>
+
+<!-- CALL PANEL -->
+<style>
+.call{background:linear-gradient(180deg,#152014,#0f130d);border:1px solid var(--line);border-radius:22px;overflow:hidden;display:flex;flex-direction:column;height:min(760px,calc(100vh - 110px));min-height:560px}
+.ch{display:flex;align-items:center;gap:12px;padding:14px 18px;border-bottom:1px solid var(--line)}
+.av{width:46px;height:46px;border-radius:50%;background:var(--g2);display:grid;place-items:center;position:relative}
+.av img{width:28px}
+.av.talk::after{content:"";position:absolute;inset:-5px;border-radius:50%;border:2px solid var(--lime);animation:pulse 1s infinite}
+@keyframes pulse{50%{transform:scale(1.08);opacity:.4}}
+.ch b{display:block;font-size:16px}.ch small{color:var(--mute);font-size:13px}
+.ch .st{margin-left:auto;text-align:right}
+.timer{font:400 24px Anton,sans-serif;font-variant-numeric:tabular-nums;letter-spacing:.02em}
+.badges{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;margin-top:2px}
+.b-lat{background:#1e5b3a55;color:var(--lime)}.b-lang{background:#ffffff12;color:var(--ink)}
+.wave{display:flex;align-items:center;gap:3px;height:44px;padding:0 18px;margin:10px 0 0}
+.wave i{flex:1;height:8%;border-radius:3px;background:var(--line);transition:height .12s}
+.wave.on i{background:linear-gradient(var(--lime),var(--g))}
+.tx{flex:1;overflow-y:auto;padding:12px 18px;display:flex;flex-direction:column;gap:10px;min-height:0;scroll-behavior:smooth}
+.m{max-width:82%;padding:10px 14px;border-radius:16px;font-size:15px;animation:in .35s var(--ease)}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+.m small{display:block;font-size:11.5px;color:var(--mute);margin-bottom:2px;font-weight:600}
+.m.c{background:#262c22;border-bottom-left-radius:5px}
+.m.a{background:var(--g2);margin-left:auto;border-bottom-right-radius:5px}
+.m.a small{color:#cfe6d4}
+.m.sys{align-self:center;background:transparent;border:1px dashed var(--line);color:var(--mute);font-size:13px;max-width:none;text-align:center}
+.typing{display:flex;gap:4px;padding:12px 14px;background:var(--g2);border-radius:16px;margin-left:auto;width:64px}
+.typing i{width:7px;height:7px;border-radius:50%;background:#cfe6d4;animation:dot 1s infinite}
+.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
+@keyframes dot{40%{transform:translateY(-4px);opacity:.5}}
+.intent{display:flex;gap:6px;flex-wrap:wrap;padding:0 18px 8px;min-height:30px}
+.intent span{font-size:12px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;color:var(--mute)}
+.intent span.ok{border-color:var(--g);color:var(--lime)}
+.cbar{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:#0d100b;flex-wrap:wrap}
+.cbar input{flex:1;min-width:180px;background:var(--p2);border:1px solid var(--line);border-radius:12px;padding:11px 14px;font-size:16px}
+.btn{border:0;border-radius:12px;padding:0 16px;min-height:46px;font-weight:700;display:inline-flex;align-items:center;gap:8px;justify-content:center;transition:transform .15s,background .2s}
+.btn:active{transform:scale(.97)}
+.btn svg{width:18px;height:18px}
+.b-lime{background:var(--lime);color:#0b0d0a}.b-dark{background:var(--p2);border:1px solid var(--line)}.b-red{background:var(--red);color:#fff}
+.b-mic.rec{background:var(--red);color:#fff;animation:pulse 1s infinite}
+.start{flex:1;display:grid;place-items:center;text-align:center;padding:30px 20px;gap:14px}
+.ring{width:120px;height:120px;border-radius:50%;background:var(--g2);display:grid;place-items:center;position:relative;margin:0 auto}
+.ring img{width:62px}
+.ring::before,.ring::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid var(--lime);animation:ripple 2.4s infinite}
+.ring::after{animation-delay:1.2s}
+@keyframes ripple{from{transform:scale(1);opacity:.7}to{transform:scale(1.8);opacity:0}}
+.start h2{font-size:34px}
+.start p{color:var(--mute);max-width:44ch;margin:0 auto}
+.start .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.sum{margin:6px 18px 12px;border:1px solid var(--g);border-radius:16px;padding:14px;background:#1e5b3a22;animation:in .4s var(--ease)}
+.sum h3{font-size:20px;margin-bottom:8px}
+.sum dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
+.sum dt{font-size:12px;color:var(--mute)}.sum dd{margin:0;font-weight:700}
+@media(max-width:600px){.sum dl{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+
+<!-- RIGHT PANEL -->
+<style>
+.right{display:grid;gap:16px}
+.acts{list-style:none;margin:0;padding:0 4px 0 0;display:grid;gap:8px;max-height:260px;overflow-y:auto}
+.acts li{display:grid;grid-template-columns:30px minmax(0,1fr);gap:10px;align-items:start;padding:10px;border-radius:12px;background:var(--p2);border:1px solid var(--line);animation:in .4s var(--ease)}
+.acts li i{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;background:var(--g2);color:var(--lime);font-style:normal;font-weight:700}
+.acts li b{display:block;font-size:14px}.acts li span{font-size:12.5px;color:var(--mute)}
+.acts .empty{display:block;text-align:center;color:var(--mute);font-size:13.5px;background:transparent;border-style:dashed}
+.wa{background:#0b141a;border-radius:16px;overflow:hidden;border:1px solid #1f2c33}
+.wa-h{background:#1f2c33;padding:10px 12px;display:flex;align-items:center;gap:10px;font-size:14px}
+.wa-h i{width:30px;height:30px;border-radius:50%;background:var(--g2);display:grid;place-items:center}
+.wa-h i img{width:18px}
+.wa-h small{display:block;color:#8696a0;font-size:12px}
+.wa-b{padding:12px;min-height:120px;background:#0b141a}
+.wa-m{background:#005c4b;border-radius:10px 10px 2px 10px;padding:8px 10px;font-size:13.5px;margin-left:auto;max-width:92%;white-space:pre-line;animation:in .4s var(--ease)}
+.wa-m small{display:block;text-align:right;color:#a6d6c9;font-size:11px;margin-top:4px}
+.wa-e{color:#8696a0;font-size:13px;text-align:center;padding-top:30px}
+.cal{display:grid;gap:6px}
+.slot{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;background:var(--p2);font-size:13.5px;border:1px solid transparent}
+.slot.busy{color:var(--mute)}
+.slot.new{border-color:var(--lime);background:#1d2417;animation:in .4s var(--ease)}
+.slot em{font-style:normal;font-size:12px;color:var(--mute)}
+.slot.new em{color:var(--lime);font-weight:700}
+</style>
+
+<section class="view on" id="v-live">
+  <div class="live">
+    <aside class="panel left">
+      <p class="ph">Choose an agent</p>
+      <div class="agents" id="agents"></div>
+      <dl class="kb" id="kbView"></dl>
+      <p class="demo-note">Demo businesses and data are samples.</p>
+    </aside>
+
+    <div class="call" id="call">
+      <div class="ch">
+        <div class="av" id="av"><img src="assets/mark-light.png" alt=""></div>
+        <div><b id="agName">AI Receptionist</b><small id="agBiz">Smile Care Dental Clinic</small></div>
+        <div class="st">
+          <div class="timer" id="timer">00:00</div>
+          <div class="badges"><span class="pill b-lat" id="lat">Ready</span><span class="pill b-lang" id="lang">Hinglish · English</span></div>
+        </div>
+      </div>
+      <div class="wave" id="wave" aria-hidden="true"></div>
+      <div class="start" id="start">
+        <div class="ring"><img src="assets/mark-light.png" alt=""></div>
+        <h2 id="startTitle">Call the clinic</h2>
+        <p id="startText">Play a sample call, or start a live call and talk to the agent yourself in Hindi, English or Hinglish.</p>
+        <div class="row">
+          <button class="btn b-lime" id="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Play sample call</button>
+          <button class="btn b-dark" id="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Start live call</button>
+        </div>
+      </div>
+      <div class="tx" id="tx" aria-live="polite" hidden></div>
+      <div id="sumBox"></div>
+      <div class="intent" id="intent" hidden></div>
+      <div class="cbar" id="cbar" hidden>
+        <input id="say" placeholder="Speak as the caller, e.g. kal 4 baje appointment chahiye" autocomplete="off">
+        <button class="btn b-dark b-mic" id="mic" title="Talk with your microphone" aria-label="Talk with your microphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></button>
+        <button class="btn b-lime" id="send">Send</button>
+        <button class="btn b-red" id="end">End call</button>
+      </div>
+    </div>
+
+    <div class="right">
+      <div class="panel"><p class="ph">What the agent did <span id="actCount">0 actions</span></p><ul class="acts" id="acts"><li class="empty">Actions appear here as the call happens.</li></ul></div>
+      <div class="wa"><div class="wa-h"><i><img src="assets/mark-light.png" alt=""></i><div><span id="waBiz">Smile Care Dental Clinic</span><small>WhatsApp Business · auto-message</small></div></div><div class="wa-b" id="wa"><p class="wa-e">Confirmation will appear here</p></div></div>
+      <div class="panel"><p class="ph"><span id="calTitle">Today's schedule</span><span id="calDay"></span></p><div class="cal" id="cal"></div></div>
+    </div>
+  </div>
+</section>
+
+<!-- DASHBOARD -->
+<style>
+.kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.kpi{background:var(--p1);border:1px solid var(--line);border-radius:16px;padding:16px}
+.kpi span{font-size:13px;color:var(--mute)}
+.kpi b{display:block;font:400 36px/1.1 Anton,sans-serif;margin-top:4px;font-variant-numeric:tabular-nums}
+.kpi small{color:var(--lime);font-size:12.5px;font-weight:600}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;margin-top:16px}
+.hours{display:flex;align-items:flex-end;gap:6px;height:clamp(200px,26vw,330px);padding-top:10px}
+.hours div{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;height:100%;justify-content:flex-end}
+.hours i{display:block;width:100%;border-radius:6px 6px 2px 2px;background:linear-gradient(var(--lime),var(--g));transition:height .8s var(--ease)}
+.hours i.ah{background:linear-gradient(#f5c451,#b98a1f)}
+.hours span{font-size:11px;color:var(--mute)}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--mute);margin-top:10px;flex-wrap:wrap}
+.legend b{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.bars{display:grid;gap:12px}
+.bar .t{display:flex;justify-content:space-between;font-size:14px;margin-bottom:5px}
+.bar .f{height:12px;border-radius:6px;background:var(--p2);overflow:hidden}
+.bar .f i{display:block;height:100%;border-radius:6px;background:var(--lime)}
+.tbl{overflow-x:auto;margin-top:16px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{color:var(--mute);font-weight:600;font-size:13px}
+tr.click{cursor:pointer}tr.click:hover td{background:#ffffff06}
+.o-book{background:#1e5b3a66;color:var(--lime)}.o-lead{background:#2f5a8a55;color:#9cc8ff}.o-faq{background:#ffffff14;color:var(--ink)}.o-hand{background:#8a5a1f55;color:var(--amber)}
+@media(max-width:1000px){.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.dgrid{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7.5em;white-space:normal}.stack td::before{content:attr(data-l);float:inline-start;width:7em;margin-inline-start:-7.5em;color:var(--mute)}}
+</style>
+<section class="view" id="v-dash">
+  <div class="kpis" id="kpis"></div>
+  <div class="dgrid">
+    <div class="panel"><p class="ph">Calls by hour, today <span>Demo data</span></p><div class="hours" id="hours"></div><div class="legend"><span><b style="background:var(--lime)"></b>Business hours</span><span><b style="background:var(--amber)"></b>After hours, answered by AI</span></div></div>
+    <div class="panel"><p class="ph">Language of callers</p><div class="bars" id="langs"></div><p class="ph" style="margin-top:18px">Call outcomes</p><div class="bars" id="outs"></div></div>
+  </div>
+  <div class="panel tbl"><p class="ph">Recent calls <span>Your demo calls appear on top</span></p>
+    <table class="stack"><thead><tr><th>Time</th><th>Agent</th><th>Caller</th><th>Language</th><th>Outcome</th><th>Duration</th><th>Summary</th></tr></thead><tbody id="calls"></tbody></table>
+  </div>
+</section>
+
+<!-- SETUP -->
+<style>
+.setup{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.form label{display:grid;gap:6px;font-size:13px;color:var(--mute);font-weight:600}
+.form label.w{grid-column:1/-1}
+.form input,.form select,.form textarea{background:var(--p2);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:16px;color:var(--ink)}
+.toggles{display:grid;gap:10px}
+.tg{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border-radius:12px;background:var(--p2);border:1px solid var(--line)}
+.tg b{display:block;font-size:14.5px}.tg span{font-size:12.5px;color:var(--mute)}
+.sw{appearance:none;width:46px;height:26px;border-radius:999px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s var(--ease)}
+.sw:checked{background:var(--g)}.sw:checked::after{left:23px}
+.saved{color:var(--lime);font-size:14px;font-weight:600;margin-left:10px;opacity:0;transition:opacity .3s}
+.saved.on{opacity:1}
+@media(max-width:900px){.setup{grid-template-columns:minmax(0,1fr)}.form{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="view" id="v-setup">
+  <div class="setup">
+    <div class="panel">
+      <p class="ph"><span>Knowledge base</span><span id="setName"></span></p>
+      <div class="form" id="form"></div>
+      <div style="margin-top:14px;display:flex;align-items:center;flex-wrap:wrap;gap:10px">
+        <button class="btn b-lime" id="saveKb">Save and update agent</button>
+        <button class="btn b-dark" id="testKb">Test in live demo</button>
+        <span class="saved" id="savedMsg">Saved. The agent now answers with these details.</span>
+      </div>
+    </div>
+    <div class="panel">
+      <p class="ph">Voice and channels</p>
+      <div class="toggles">
+        <label class="tg"><div><b>Agent voice</b><span>From voices available in this browser</span></div><select id="voiceSel" style="max-width:170px;background:var(--p1);border:1px solid var(--line);border-radius:10px;padding:8px"></select></label>
+        <label class="tg"><div><b>Speak replies aloud</b><span>Text-to-speech in the demo</span></div><input type="checkbox" class="sw" id="ttsOn" checked></label>
+        <label class="tg"><div><b>Google Calendar</b><span>Book and reschedule slots</span></div><input type="checkbox" class="sw" checked></label>
+        <label class="tg"><div><b>WhatsApp Business</b><span>Confirmations and reminders</span></div><input type="checkbox" class="sw" checked></label>
+        <label class="tg"><div><b>CRM / Google Sheets</b><span>Log every caller and outcome</span></div><input type="checkbox" class="sw" checked></label>
+        <label class="tg"><div><b>Human hand-off</b><span>Transfer when the caller asks for staff</span></div><input type="checkbox" class="sw" checked></label>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script>
+{
+const $=i=>document.getElementById(i);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+
+/* ---------- dates ---------- */
+const DAYS=['Sunday','Monday','Tuesday','Wednesday','Thursday','Friday','Saturday'];
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const addDays=n=>{const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()+n);return d};
+const dlabel=d=>`${DAYS[d.getDay()].slice(0,3)}, ${d.getDate()} ${MON[d.getMonth()]}`;
+const hm=d=>`${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`;
+
+/* ---------- icons ---------- */
+const IC={
+ clinic:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21s-7-4.5-7-11a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 6.5-7 11-7 11z"/><path d="M12 9v4M10 11h4"/></svg>',
+ realty:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>',
+ food:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 3c-2 0-3 3-3 6s1 4 3 4v8"/></svg>',
+ edu:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 9l10-5 10 5-10 5z"/><path d="M6 11v5c3 2 9 2 12 0v-5"/></svg>'
+};
+
+/* ---------- parsers ---------- */
+const HI=/\b(hai|haan|ha|kya|kal|aaj|parso|mujhe|chahiye|baje|bje|mera|meri|naam|nahi|ji|kitna|kitne|kab|kahan|karna|karni|hoga|dijiye|batao|bataiye|theek|thik|log|liye|aur|wala|wali|subah|shaam|dopahar|raat|ka|ki|ke)\b/;
+const YES=/\b(haan|ha|han|yes|yeah|yep|ok|okay|theek|thik|confirm|sure|done|bilkul|perfect|correct|sahi)\b/;
+const NO=/\b(nahi|nahin|no|nope|change|badal)\b/;
+function pDay(t){
+ const s=t.toLowerCase();
+ if(/\b(parso|day after tomorrow)\b/.test(s))return addDays(2);
+ if(/\b(kal|tomorrow|tmrw)\b/.test(s))return addDays(1);
+ if(/\b(aaj|today|abhi)\b/.test(s))return addDays(0);
+ const wd=[['sunday','ravivar','itwar'],['monday','somvar'],['tuesday','mangalvar'],['wednesday','budhvar'],['thursday','guruvar','veervar'],['friday','shukravar'],['saturday','shanivar']];
+ for(let i=0;i<7;i++)if(wd[i].some(w=>s.includes(w))){let n=(i-new Date().getDay()+7)%7||7;return addDays(n)}
+ return null;
+}
+function pTime(t,force,pmDef){
+ const s=t.toLowerCase();
+ const cue=/baje|bje|am|pm|:|\.\d\d|o'?clock|subah|shaam|sham|dopahar|raat|morning|evening|afternoon|night/.test(s);
+ if(!cue&&!force)return null;
+ const m=s.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/);
+ if(!m)return null;
+ let h=+m[1],mi=+(m[2]||0);if(h>23||mi>59)return null;
+ const ap=m[3]?m[3][0]:null;
+ if(ap==='p'&&h<12)h+=12;else if(ap==='a'&&h===12)h=0;
+ else if(!ap){if(/shaam|sham|evening|raat|night|dopahar|afternoon/.test(s)&&h<12)h+=12;else if(!/subah|morning/.test(s)&&(h<8||(pmDef&&h<12)))h+=12}
+ const ampm=h>=12?'PM':'AM',h12=h%12||12;
+ return `${h12}:${String(mi).padStart(2,'0')} ${ampm}`;
+}
+function pName(t,force){
+ const m=t.match(force?/(?:mera naam|meri naam|my name is|name is|naam|i am|i'm|this is)\s+([A-Za-z][A-Za-z ]{1,30})/i:/(?:mera naam|meri naam|my name is|name is|this is)\s+([A-Za-z][A-Za-z ]{1,30})/i);
+ let n=m?m[1]:(force&&!/\d/.test(t)?t:null);
+ if(!n)return null;
+ n=n.replace(/\b(hai|hoon|hu|ji|here|speaking|bol raha|bol rahi|and|aur|likh|likho|lo|lijiye|please|pls)\b.*$/i,'').replace(/\b(student|ka|ki|ke|mera|meri|naam|name|my|is|booking|ke naam se|se)\b/gi,' ').replace(/[^A-Za-z ]/g,'').trim();
+ if(!n||n.length<2)return null;
+ return n.split(/\s+/).slice(0,3).map(w=>w[0].toUpperCase()+w.slice(1).toLowerCase()).join(' ');
+}
+const pNum=(t,force,re)=>{const m=t.match(re||/(\d{1,3})\s*(log|people|persons|guests|jan|members|adults)?/i);if(!m)return null;if(!force&&!m[2])return null;return +m[1]};
+
+/* ---------- agents ---------- */
+const AGENTS=[
+ {id:'clinic',icon:IC.clinic,role:'AI Receptionist',short:'Clinic appointments',
+  kb:{business:'Smile Care Dental Clinic',city:'Rohini, Delhi',hours:'10 AM to 8 PM, Monday to Saturday',price:'₹500',extra:'Dr. Mehta and Dr. Kapoor',address:'Sector 7, Rohini, Delhi'},
+  kbLabels:{business:'Business name',city:'Area',hours:'Timings',price:'Fees',extra:'Doctors',address:'Address'},
+  slots:['day','time','name'],
+  greet:{hi:k=>`Namaste! ${k.business} mein aapka swagat hai. Main aapki kya madad kar sakti hoon?`,en:k=>`Hello, thank you for calling ${k.business}. How can I help you today?`},
+  ask:{
+   day:{hi:'Ji bilkul. Aap kis din aana chahenge? Aaj, kal, ya koi aur din?',en:'Sure. Which day would you like to come in? Today, tomorrow, or another day?'},
+   time:{hi:(s)=>`${s.day.label} ko 11:30 AM, 4:00 PM aur 6:30 PM ke slots free hain. Kaunsa time suit karega?`,en:(s)=>`On ${s.day.label} we have 11:30 AM, 4:00 PM and 6:30 PM free. Which time works for you?`},
+   name:{hi:'Perfect. Booking ke liye aapka naam bata dijiye?',en:'Great. May I have your name for the booking?'}},
+  confirm:{hi:(s,k)=>`${s.name} ji, ${s.day.label} ko ${s.time} par ${k.business} mein appointment confirm kar doon?`,en:(s,k)=>`${s.name}, shall I confirm your appointment at ${k.business} on ${s.day.label} at ${s.time}?`},
+  done:{hi:(s)=>`Ho gaya! ${s.day.label}, ${s.time} confirm hai. Maine aapko WhatsApp par details bhej di hain, aur ek din pehle reminder bhi aa jayega. Aur kuch?`,en:(s)=>`Done! You're booked for ${s.day.label} at ${s.time}. I've sent the details on WhatsApp, and you'll get a reminder a day before. Anything else?`},
+  faqs:[
+   {re:/timing|time kya|kab khul|kab tak|\bopen|\bclose|\bhours|\bband\b/,hi:k=>`Clinic ${k.hours} khula rehta hai.`,en:k=>`We're open ${k.hours}.`},
+   {re:/\bfees?\b|charge|kitna|kitni|\bcost|price|paisa/,hi:k=>`Consultation fee ${k.price} hai. Treatment ka cost doctor check-up ke baad batayenge.`,en:k=>`The consultation is ${k.price}. Treatment costs are shared after the check-up.`},
+   {re:/address|kahan|\bwhere|location|located|\bpata\b/,hi:k=>`Hum ${k.address} mein hain. Location WhatsApp par bhi bhej sakti hoon.`,en:k=>`We're at ${k.address}. I can send the location on WhatsApp too.`},
+   {re:/doctor|dr\b|dentist/,hi:k=>`Hamare yahan ${k.extra} available hain.`,en:k=>`Our dentists are ${k.extra}.`}],
+  sample:['Hello, kal ke liye appointment mil sakta hai?','Fees kitni hai?','4 baje wala chalega','Mera naam Rohan Sharma hai','Haan, confirm kar dijiye'],
+  booked:['10:00 AM · Priya S. · Cleaning','11:30 AM · Free','1:00 PM · Amit K. · Root canal','4:00 PM · Free','6:30 PM · Free'],
+  outcome:'Appointment booked'},
+ {id:'realty',icon:IC.realty,role:'Lead Qualifier',short:'Real estate site visits',
+  kb:{business:'Skyline Realty',city:'Gurugram',hours:'9 AM to 9 PM, all days',price:'2 and 3 BHK from ₹1.2 Cr',extra:'Sector 79 and Dwarka Expressway projects',address:'Golf Course Extension Road, Gurugram'},
+  kbLabels:{business:'Business name',city:'City',hours:'Timings',price:'Price range',extra:'Projects',address:'Office address'},
+  slots:['bhk','budget','day','time','name'],
+  greet:{hi:k=>`Namaste! ${k.business} se main bol rahi hoon. Aap ghar dhoondh rahe hain? Main aapki help kar sakti hoon.`,en:k=>`Hi, this is ${k.business}. Are you looking for a home? I'd be happy to help.`},
+  ask:{
+   bhk:{hi:'Aap kitne BHK ka ghar dekh rahe hain? 2 BHK, 3 BHK ya 4 BHK?',en:'How many bedrooms are you looking for? 2, 3 or 4 BHK?'},
+   budget:{hi:'Aur aapka budget roughly kitna hai?',en:'And roughly what budget do you have in mind?'},
+   day:{hi:'Site visit ke liye kaunsa din theek rahega?',en:'Which day works for a site visit?'},
+   time:{hi:(s)=>`${s.day.label} ko 11 AM, 2 PM aur 5 PM ke visit slots hain. Kaunsa time?`,en:(s)=>`On ${s.day.label} we have visits at 11 AM, 2 PM and 5 PM. Which time?`},
+   name:{hi:'Aapka naam kya hai?',en:'May I have your name?'}},
+  confirm:{hi:(s,k)=>`${s.name} ji, ${s.bhk} BHK, budget ${s.budget}, ${s.day.label} ${s.time} ko site visit book kar doon?`,en:(s,k)=>`${s.name}, shall I book a site visit for a ${s.bhk} BHK, budget ${s.budget}, on ${s.day.label} at ${s.time}?`},
+  done:{hi:()=>`Site visit book ho gaya! Hamare advisor aapko WhatsApp par location aur project details bhej rahe hain.`,en:()=>`Your site visit is booked! Our advisor will WhatsApp you the location and project details.`},
+  faqs:[{re:/price|rate|kitna|cost|kitne ka/,hi:k=>`Abhi hamare paas ${k.price} ke options hain.`,en:k=>`Current options start at ${k.price}.`},
+   {re:/project|location|kahan|where|sector/,hi:k=>`Hamare paas ${k.extra} mein projects hain.`,en:k=>`We have projects at ${k.extra}.`},
+   {re:/loan|emi|bank/,hi:()=>'Ji, hum home loan mein bhi help karte hain, advisor aapko EMI options batayenge.',en:()=>'Yes, we help with home loans too. Your advisor will share EMI options.'}],
+  sample:['Hi, mujhe Gurugram mein flat chahiye','3 BHK','Budget around 1.5 crore','Saturday ko visit kar sakte hain','5 PM','My name is Ankit Verma','Yes please'],
+  booked:['11:00 AM · Neha G. · Sector 79','2:00 PM · Free','5:00 PM · Free'],outcome:'Site visit booked'},
+ {id:'food',icon:IC.food,role:'Booking Line',short:'Restaurant reservations',
+  kb:{business:'Spice Route Café',city:'Hauz Khas, Delhi',hours:'12 PM to 11 PM, all days',price:'Average ₹1,200 for two',extra:'North Indian, Continental and live music on Fridays',address:'Hauz Khas Village, Delhi'},
+  kbLabels:{business:'Business name',city:'Area',hours:'Timings',price:'Price',extra:'Menu highlights',address:'Address'},
+  slots:['people','day','time','name'],
+  greet:{hi:k=>`Namaste! ${k.business} mein call karne ke liye shukriya. Table booking karni hai ya order?`,en:k=>`Hi, thanks for calling ${k.business}. Would you like to book a table or place an order?`},
+  ask:{people:{hi:'Kitne log aa rahe hain?',en:'How many people will be joining?'},
+   day:{hi:'Kis din ke liye table chahiye?',en:'For which day?'},
+   time:{hi:(s)=>`${s.day.label} ko 7:30 PM aur 9:00 PM par tables available hain. Kaunsa time?`,en:(s)=>`On ${s.day.label} we have tables at 7:30 PM and 9:00 PM. Which works?`},
+   name:{hi:'Booking kis naam se karun?',en:'Under which name should I book?'}},
+  confirm:{hi:(s,k)=>`${s.people} logon ke liye ${s.day.label}, ${s.time} par table, ${s.name} ke naam se. Confirm karun?`,en:(s,k)=>`A table for ${s.people} on ${s.day.label} at ${s.time}, under ${s.name}. Shall I confirm?`},
+  done:{hi:()=>'Table book ho gaya! WhatsApp par confirmation bhej diya hai. Aapka intezaar rahega!',en:()=>"You're all set! I've sent a WhatsApp confirmation. See you soon!"},
+  faqs:[{re:/menu|khana|food|dish|veg|special/,hi:k=>`Hamare yahan ${k.extra} milta hai.`,en:k=>`We serve ${k.extra}.`},
+   {re:/timing|\bopen|\bkab\b|\bband\b|\bclose/,hi:k=>`Hum ${k.hours} khule hain.`,en:k=>`We're open ${k.hours}.`},
+   {re:/price|kitna|\bcost|kharcha/,hi:k=>`${k.price}.`,en:k=>`${k.price}.`},
+   {re:/delivery|order|ghar/,hi:()=>'Delivery bhi hai! Aapka order WhatsApp par le sakti hoon.',en:()=>'We deliver too. I can take your order on WhatsApp.'}],
+  sample:['Hi, table book karna hai','4 log','Friday ko','9 baje','Naam Kabir likh lo','Haan confirm'],
+  booked:['7:30 PM · Table 4 · Free','8:00 PM · Mehra · 6 guests','9:00 PM · Free'],outcome:'Table booked'},
+ {id:'edu',icon:IC.edu,role:'Admissions Desk',short:'Coaching admissions',
+  kb:{business:'Bright Future Academy',city:'Laxmi Nagar, Delhi',hours:'8 AM to 8 PM, Monday to Saturday',price:'JEE ₹1.2 lakh, NEET ₹1.1 lakh per year',extra:'JEE, NEET and Class 9-10 Foundation',address:'Vikas Marg, Laxmi Nagar, Delhi'},
+  kbLabels:{business:'Business name',city:'Area',hours:'Timings',price:'Fees',extra:'Courses',address:'Address'},
+  slots:['course','day','time','name'],
+  greet:{hi:k=>`Namaste! ${k.business} admissions desk. Kis course ke baare mein jaanna chahenge?`,en:k=>`Hello, ${k.business} admissions. Which course are you interested in?`},
+  ask:{course:{hi:(s,k)=>`Hamare paas ${k.extra} courses hain. Aapko kaunsa chahiye?`,en:(s,k)=>`We offer ${k.extra}. Which one are you looking for?`},
+   day:{hi:'Free demo class ke liye kaunsa din theek rahega?',en:'Which day works for a free demo class?'},
+   time:{hi:(s)=>`${s.day.label} ko 10 AM aur 4 PM par demo class hai. Kaunsa time?`,en:(s)=>`On ${s.day.label} demo classes are at 10 AM and 4 PM. Which one?`},
+   name:{hi:'Student ka naam bata dijiye?',en:"What's the student's name?"}},
+  confirm:{hi:(s)=>`${s.name} ke liye ${s.course} demo class, ${s.day.label} ${s.time}. Confirm karun?`,en:(s)=>`A ${s.course} demo class for ${s.name} on ${s.day.label} at ${s.time}. Shall I confirm?`},
+  done:{hi:()=>'Demo class book ho gayi! Fee structure aur address WhatsApp par bhej diye hain.',en:()=>"The demo class is booked! I've sent the fee structure and address on WhatsApp."},
+  faqs:[{re:/\bfees?\b|kitna|kitni|\bcost|price/,hi:k=>`Fees: ${k.price}. Scholarship test bhi hota hai.`,en:k=>`Fees: ${k.price}. We also run a scholarship test.`},
+   {re:/batch|timing|time kya|\bkab\b/,hi:k=>`Batches ${k.hours} ke beech chalte hain.`,en:k=>`Batches run ${k.hours}.`},
+   {re:/address|kahan|where/,hi:k=>`Hum ${k.address} mein hain.`,en:k=>`We're at ${k.address}.`}],
+  sample:['Hello, NEET coaching ke baare mein jaanna tha','Fees kitni hai?','Kal demo class ho sakti hai?','4 baje','Student ka naam Aditi hai','Yes'],
+  booked:['10:00 AM · JEE demo · 12 seats left','4:00 PM · NEET demo · 8 seats left'],outcome:'Demo class booked'}
+];
+const SLOTP={
+ day:(t)=>{const d=pDay(t);return d?{date:d,label:dlabel(d)}:null},
+ time:(t,f)=>pTime(t,f,A.id==='food'),
+ name:(t,f)=>pName(t,f),
+ people:(t,f)=>{const m=t.match(/(?:for|table for|hum|we are|we're)\s+(\d{1,2})\b(?!\s*(?:pm|am|baje|bje|:|o'?clock))/i)||t.match(/(\d{1,2})\s*(log|people|persons|guests|jan|members|adults)\b/i);if(m)return +m[1];if(f&&/^\D*\d{1,2}\D*$/.test(t)&&!/pm|am|baje|bje|:|tomorrow|kal|aaj|today|day\b/i.test(t))return +t.match(/\d+/)[0];return null},
+ bhk:(t)=>{const m=t.match(/(\d)\s*-?\s*bhk/i)||t.match(/^\s*(\d)\s*$/);return m?+m[1]:null},
+ budget:(t)=>{const m=t.match(/(\d+(?:\.\d+)?)\s*(crore|cr|lakh|lac|l)\b/i);return m?`₹${m[1]} ${/^c/i.test(m[2])?'Cr':'lakh'}`:null},
+ course:(t)=>{const m=t.toLowerCase().match(/\b(jee|neet|foundation)\b/);return m?(m[1]==='foundation'?'Foundation':m[1].toUpperCase()):null}
+};
+
+/* ---------- state ---------- */
+let queue=[],A=AGENTS[0],S=null,timerId=null,t0=0,busy=false,playing=false,session=[];
+const LANG_LBL={hi:'Hinglish',en:'English'};
+
+/* ---------- TTS ---------- */
+let voices=[];
+const loadVoices=()=>{try{voices=speechSynthesis.getVoices();fillVoices()}catch(e){}};
+try{speechSynthesis.onvoiceschanged=loadVoices;loadVoices()}catch(e){}
+function fillVoices(){const sel=$('voiceSel');if(!sel)return;const pref=voices.filter(v=>/en-IN|hi-IN|India/i.test(v.lang+v.name));const list=(pref.length?pref:voices).slice(0,25);
+ sel.innerHTML=list.map((v,i)=>`<option value="${esc(v.name)}">${esc(v.name.replace(/Microsoft |Google /,''))}</option>`).join('')||'<option>Default</option>'}
+function pickVoice(caller){const sel=$('voiceSel').value;const inV=voices.filter(v=>/en-IN|India/i.test(v.lang+v.name));
+ if(!caller){return voices.find(v=>v.name===sel)||inV[0]||voices.find(v=>/en/i.test(v.lang))}
+ return inV[1]||voices.find(v=>/en-GB|en-US/i.test(v.lang))||null}
+function speak(text,caller){return new Promise(res=>{
+ if(!$('ttsOn').checked||!('speechSynthesis' in window)){setTimeout(res,Math.min(2600,500+text.length*38));return}
+ try{const u=new SpeechSynthesisUtterance(text.replace(/₹/g,'rupees '));const v=pickVoice(caller);if(v)u.voice=v;u.lang=v?v.lang:'en-IN';u.rate=caller?1.05:1.02;u.pitch=caller?.9:1.1;
+  u.onend=res;u.onerror=res;speechSynthesis.speak(u);setTimeout(res,9000+text.length*60)}catch(e){res()}})}
+function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
+
+/* ---------- waveform ---------- */
+$('wave').innerHTML=Array.from({length:48},()=>'<i></i>').join('');
+const bars=[...$('wave').children];let waveOn=false;
+(function anim(){if(waveOn&&!RM)bars.forEach((b,i)=>b.style.height=(12+Math.abs(Math.sin(Date.now()/160+i*.6))*70*Math.random()+8)+'%');requestAnimationFrame(anim)})();
+const setWave=on=>{waveOn=on;$('wave').classList.toggle('on',on);$('av').classList.toggle('talk',on);if(!on)bars.forEach(b=>b.style.height='8%')};
+
+/* ---------- UI render ---------- */
+function renderAgents(){
+ $('agents').innerHTML=AGENTS.map(a=>`<button class="ag" aria-pressed="${a===A}" data-id="${a.id}"><i>${a.icon}</i><div><b>${esc(a.kb.business)}</b><span>${esc(a.role)} · ${esc(a.short)}</span></div></button>`).join('');
+ $('kbView').innerHTML=Object.entries(A.kbLabels).map(([k,l])=>`<dt>${esc(l)}</dt><dd>${esc(A.kb[k])}</dd>`).join('');
+ $('agName').textContent=A.role;$('agBiz').textContent=`${A.kb.business} · ${A.kb.city}`;$('waBiz').textContent=A.kb.business;
+ $('startTitle').textContent=`Call ${A.kb.business}`;
+ renderCal();renderSetup();
+}
+function renderCal(newSlot){
+ $('calTitle').textContent=A.id==='realty'?'Site visits':A.id==='food'?'Tonight\'s tables':A.id==='edu'?'Demo classes':'Today\'s schedule';
+ $('calDay').textContent=newSlot?newSlot.day:dlabel(addDays(0));
+ let rows=A.booked.filter(x=>!newSlot||!/Free/.test(x)||x.split(' · ')[0].replace(':00','')!==newSlot.time.replace(':00','')).map(x=>{const [t,...r]=x.split(' · ');const free=/Free|seats/.test(x);return `<div class="slot ${free?'':'busy'}"><span>${esc(t)}</span><em>${esc(r.join(' · '))}</em></div>`});
+ if(newSlot)rows.unshift(`<div class="slot new"><span>${esc(newSlot.time)}</span><em>${esc(newSlot.who)} · Booked just now</em></div>`);
+ $('cal').innerHTML=rows.join('');
+}
+function addMsg(who,text){const d=document.createElement('div');d.className='m '+(who==='a'?'a':who==='c'?'c':'sys');
+ d.innerHTML=who==='sys'?esc(text):`<small>${who==='a'?esc(A.role):'Caller'}</small>${esc(text)}`;$('tx').appendChild(d);$('tx').scrollTop=1e6;return d}
+function typing(on){let t=$('typ');if(on&&!t){t=document.createElement('div');t.className='typing';t.id='typ';t.innerHTML='<i></i><i></i><i></i>';$('tx').appendChild(t);$('tx').scrollTop=1e6}if(!on&&t)t.remove()}
+let actN=0;
+function act(icon,title,detail){if(actN===0)$('acts').innerHTML='';actN++;$('actCount').textContent=actN+(actN>1?' actions':' action');
+ const li=document.createElement('li');li.innerHTML=`<i>${icon}</i><div><b>${esc(title)}</b><span>${esc(detail)}</span></div>`;$('acts').prepend(li)}
+function intents(list){$('intent').innerHTML=list.map(([l,ok])=>`<span class="${ok?'ok':''}">${ok?'✓ ':''}${esc(l)}</span>`).join('')}
+function slotChips(){const names={day:'Day',time:'Time',name:'Name',people:'Guests',bhk:'BHK',budget:'Budget',course:'Course'};
+ intents([[S.intent||'Listening',!!S.intent],...A.slots.map(k=>[S.slots[k]?`${names[k]}: ${S.slots[k].label||S.slots[k]}`:names[k],!!S.slots[k]])])}
+
+/* ---------- call lifecycle ---------- */
+function resetSide(){actN=0;$('acts').innerHTML='<li class="empty">Actions appear here as the call happens.</li>';$('actCount').textContent='0 actions';$('wa').innerHTML='<p class="wa-e">Confirmation will appear here</p>';renderCal()}
+async function startCall(){
+ stopSpeak();resetSide();$('sumBox').innerHTML='';
+ const me=S={slots:{},stage:'open',lang:'hi',intent:null,turns:0,faq:0,hand:false,log:[]};
+ $('start').hidden=true;$('tx').hidden=false;$('tx').innerHTML='';$('intent').hidden=false;$('cbar').hidden=false;
+ t0=Date.now();clearInterval(timerId);timerId=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('timer').textContent=`${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`},500);
+ addMsg('sys',`Call connected · ${hm(new Date())} · ${A.kb.business}`);
+ act('☎','Call answered in 1 ring','Inbound call, recording and transcript on');
+ slotChips();
+ await agentSay(A.greet.hi(A.kb));
+ return me;
+}
+async function agentSay(text){
+ const me=S;if(!me)return;
+ busy=true;typing(true);const lat=340+Math.round(Math.random()*140);await sleep(lat+250);if(S!==me)return;typing(false);
+ $('lat').textContent=`${lat} ms response`;
+ addMsg('a',text);S.log.push(['a',text]);setWave(true);await speak(text,false);if(S!==me)return;setWave(false);busy=false;
+ if(!playing&&queue.length&&S&&S.stage!=='done')setTimeout(()=>caller(queue.shift()),0);
+}
+function detectLang(t){const lw=t.toLowerCase();if(HI.test(lw))S.lang='hi';else if(/\b(i|my|the|is|please|can|want|would|need|looking|what|how|for|you)\b/.test(lw)&&(lw.match(/[a-z]+/g)||[]).length>=3)S.lang='en';$('lang').textContent=`Caller: ${LANG_LBL[S.lang]}`}
+async function caller(text){
+ text=(text||'').trim();if(!S||!text)return;
+ if(S.stage==='done')return;
+ if(busy){queue.push(text);return}
+ const me=S;addMsg('c',text);S.log.push(['c',text]);S.turns++;detectLang(text);
+ const reply=think(text);
+ await agentSay(reply);
+ if(S===me&&S.stage==='done'){queue=[];await finish()}
+}
+function nextSlot(){return A.slots.find(k=>!S.slots[k])}
+function askFor(k){const q=A.ask[k][S.lang];return typeof q==='function'?q(S.slots,A.kb):q}
+function think(text){
+ const s=text.toLowerCase(),L=S.lang;
+ if(/human|insaan|staff|manager|real person|kisi se baat|doctor se baat|transfer/.test(s)){S.hand=true;S.stage='done';S.intent='Hand-off';act('↗','Warm transfer to staff','Caller asked for a person; summary passed on');
+  return L==='hi'?'Bilkul, main aapko abhi hamare staff se connect kar rahi hoon. Aapki saari details unhe bhej di hain.':'Of course, I\'m connecting you to our team now and passing on everything you\'ve told me.'}
+ if(S.stage==='confirm'){
+  if(YES.test(s)&&!/\bnahi|no\b/.test(s)){S.stage='done';return A.done[L](S.slots,A.kb)}
+  if(NO.test(s)){const k=A.slots.includes('time')?'time':A.slots[A.slots.length-1];delete S.slots[k];
+   for(const j of A.slots){const v=SLOTP[j](text,false);if(v!=null)S.slots[j]=v}
+   slotChips();
+   if(!nextSlot())return (L==='hi'?'Theek hai, badal diya. ':'Sure, updated. ')+A.confirm[L](S.slots,A.kb);
+   S.stage='filling';return (L==='hi'?'Koi baat nahi. ':'No problem. ')+askFor(nextSlot())}
+ }
+ // extract slots
+ const isQ=/\?|\b(kya|kitna|kitni|kitne|kab|kahan|kaise|what|when|where|how|is it|do you|can i|open)\b/i.test(s)||A.faqs.some(f=>f.re.test(s));
+ const pend=isQ?null:nextSlot();
+ for(const k of A.slots){if(S.slots[k])continue;const v=SLOTP[k](text,k===pend);if(v!=null)S.slots[k]=v}
+ if(Object.keys(S.slots).length&&!S.intent){S.intent=A.outcome.replace(' booked',' request').replace('Appointment request','Book appointment')}
+ // FAQs
+ let pre='';
+ for(const f of A.faqs){if(f.re.test(s)){pre+=f[L](A.kb)+' ';S.faq++;act('?','Answered from knowledge base',f.en(A.kb));if(!S.intent)S.intent='Enquiry';break}}
+ if(/book|appointment|table|visit|demo|flat|ghar|chahiye|milna|reserve|coaching|course|admission/.test(s)&&(!S.intent||S.intent==='Enquiry'))S.intent=A.outcome.replace(' booked',' request');
+ slotChips();
+ const k=nextSlot();
+ if(!k){S.stage='confirm';return pre+A.confirm[L](S.slots,A.kb)}
+ if(!S.intent&&!pre){S.stage='filling';const q=askFor(k);return /^(ji|sure)/i.test(q)?q:(L==='hi'?`Ji zaroor. ${q}`:`Sure. ${q}`)}
+ const was=S.stage;S.stage='filling';
+ let q=askFor(k);if(pre&&was==='filling')q=(L==='hi'?'Toh, ':'So, ')+(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\b/.test(q)?q:q[0].toLowerCase()+q.slice(1));else if(pre)q=(L==='hi'?'Kya main booking kar doon? ':'Shall I book it for you? ')+q.replace(/^(Ji bilkul|Sure)\.\s*/,'');
+ return pre+q;
+}
+async function finish(){
+ const me=S;const gone=()=>S!==me;
+ const sl=S.slots,dur=Math.max(1,Math.round((Date.now()-t0)/1000));
+ if(!S.hand){
+  const when=sl.day?`${sl.day.label}, ${sl.time||''}`:'';
+  await sleep(300);if(gone())return;act('✓',`${A.outcome}`,`${when}${sl.name?' · '+sl.name:''}`);
+  renderCal({time:sl.time||'',day:sl.day?sl.day.label:'',who:sl.name||'Caller'});
+  await sleep(500);if(gone())return;
+  const wa=A.id==='clinic'?`Hi ${sl.name}! Your appointment at ${A.kb.business} is confirmed.\n📅 ${when}\n📍 ${A.kb.address}\nReply 1 to confirm, 2 to reschedule.`
+   :A.id==='realty'?`Hi ${sl.name}! Your site visit with ${A.kb.business} is booked.\n🏠 ${sl.bhk} BHK · ${sl.budget}\n📅 ${when}\n📍 ${A.kb.address}`
+   :A.id==='food'?`Hi ${sl.name}! Table for ${sl.people} at ${A.kb.business} is confirmed.\n📅 ${when}\n📍 ${A.kb.address}`
+   :`Hi! ${sl.name}'s ${sl.course} demo class at ${A.kb.business} is booked.\n📅 ${when}\n📍 ${A.kb.address}\nFees: ${A.kb.price}`;
+  $('wa').innerHTML=`<div class="wa-m">${esc(wa)}<small>${hm(new Date())} ✓✓</small></div>`;
+  act('✉','WhatsApp confirmation sent','Delivered to caller\'s number');
+  await sleep(400);if(gone())return;act('▤','CRM updated',`${sl.name||'Caller'} · ${A.outcome} · tagged "${A.short}"`);
+  await sleep(300);if(gone())return;act('⏰','Reminder scheduled','Automatic WhatsApp reminder 24 hours before');
+ }
+ await sleep(500);if(gone())return;endCall(true,dur);
+}
+function endCall(auto,dur){
+ queue=[];stopSpeak();setWave(false);clearInterval(timerId);playing=false;busy=false;
+ if(!S)return;
+ dur=dur||Math.max(1,Math.round((Date.now()-t0)/1000));
+ const outcome=S.hand?'Handed to staff':S.stage==='done'?A.outcome:S.faq?'Question answered':'Call ended';
+ addMsg('sys',`Call ended · ${Math.floor(dur/60)}m ${dur%60}s`);
+ act('≡','Call summary saved','Transcript, recording and outcome logged');
+ const sl=S.slots,bits=[sl.people&&`${sl.people} guests`,sl.bhk&&`${sl.bhk} BHK`,sl.budget,sl.course,sl.day&&sl.day.label,sl.time,sl.name].filter(Boolean);
+ const sum=S.hand?'Caller asked for a person, warm transfer with full context':bits.length?`${outcome}: ${bits.join(', ')}`:(S.log.filter(x=>x[0]==='c').map(x=>x[1]).join(' / '));
+ $('sumBox').innerHTML=`<div class="sum"><h3>Call summary</h3><dl><div><dt>Outcome</dt><dd>${esc(outcome)}</dd></div><div><dt>Duration</dt><dd>${Math.floor(dur/60)}m ${dur%60}s</dd></div><div><dt>Language</dt><dd>${esc(LANG_LBL[S.lang])}</dd></div><div><dt>Sentiment</dt><dd>${S.stage==='done'&&!S.hand?'Positive':'Neutral'}</dd></div></dl></div>`;
+ session.unshift({time:hm(new Date()),agent:A.kb.business,caller:'You (demo)',lang:LANG_LBL[S.lang],out:outcome,dur:`${Math.floor(dur/60)}:${String(dur%60).padStart(2,'0')}`,sum:sum.slice(0,90)});
+ renderDash();
+ $('cbar').hidden=true;$('intent').hidden=true;
+ S=null;
+ setTimeout(()=>{if(!S){$('start').hidden=false;$('tx').hidden=true;$('startText').textContent='Try another call, or switch agent. Your call is now on the Dashboard.'}},6000);
+}
+async function playSample(){
+ playing=true;const me=await startCall();
+ for(const line of A.sample){if(S!==me||!playing)return;await sleep(600);
+  // caller "speaks"
+  setWave(true);const d=addMsg('c',line);S.log.push(['c',line]);S.turns++;detectLang(line);await speak(line,true);setWave(false);
+  if(S!==me)return;const reply=think(line);await agentSay(reply);if(S&&S.stage==='done'){await finish();return}}
+}
+
+/* ---------- mic ---------- */
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,recOn=false;
+function toast(t){addMsg('sys',t)}
+$('mic').addEventListener('click',()=>{
+ if(!SR){toast('Voice input needs Chrome or Edge. You can type as the caller instead.');return}
+ if(recOn){rec&&rec.stop();return}
+ try{stopSpeak();rec=new SR();rec.lang='en-IN';rec.interimResults=true;rec.maxAlternatives=1;
+  rec.onstart=()=>{recOn=true;$('mic').classList.add('rec');setWave(true)};
+  rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('say').value=t;if(e.results[e.results.length-1].isFinal){$('say').value='';caller(t)}};
+  rec.onerror=e=>{toast(e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone is blocked here. Open the hosted demo in Chrome to talk, or type as the caller.':'Didn\'t catch that, please try again or type.')};
+  rec.onend=()=>{recOn=false;$('mic').classList.remove('rec');setWave(false)};
+  rec.start()}catch(e){toast('Microphone is not available here. Type as the caller instead.')}
+});
+
+/* ---------- events ---------- */
+$('agents').addEventListener('click',e=>{const b=e.target.closest('.ag');if(!b)return;if(S)endCall();A=AGENTS.find(a=>a.id===b.dataset.id);renderAgents();$('start').hidden=false;$('tx').hidden=true;$('sumBox').innerHTML='';$('startText').textContent='Play a sample call, or start a live call and talk to the agent yourself in Hindi, English or Hinglish.';resetSide()});
+$('play').addEventListener('click',playSample);
+$('live').addEventListener('click',()=>{playing=false;startCall().then(()=>$('say').focus())});
+$('send').addEventListener('click',()=>{const v=$('say').value;$('say').value='';caller(v)});
+$('say').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('send').click()}});
+$('end').addEventListener('click',()=>endCall(false));
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
+ document.querySelectorAll('.tabs button').forEach(x=>x.setAttribute('aria-selected',x===b));
+ document.querySelectorAll('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+b.dataset.v));
+ if(b.dataset.v==='dash')renderDash(true)}));
+
+/* ---------- dashboard ---------- */
+const BASE=[
+ {time:'13:42',agent:'Smile Care Dental Clinic',caller:'+91 98••• ••214',lang:'Hinglish',out:'Appointment booked',dur:'1:48',sum:'Root canal follow-up, booked Thu 11:30 AM'},
+ {time:'13:20',agent:'Skyline Realty',caller:'+91 99••• ••870',lang:'English',out:'Site visit booked',dur:'2:35',sum:'3 BHK, ₹1.6 Cr, Sector 79 visit Sat 5 PM'},
+ {time:'12:58',agent:'Spice Route Café',caller:'+91 88••• ••032',lang:'Hindi',out:'Table booked',dur:'1:05',sum:'Table for 6, Friday 8 PM, birthday'},
+ {time:'12:31',agent:'Bright Future Academy',caller:'+91 97••• ••458',lang:'Hinglish',out:'Question answered',dur:'0:52',sum:'Asked NEET fees and batch timings'},
+ {time:'11:47',agent:'Smile Care Dental Clinic',caller:'+91 70••• ••613',lang:'Hinglish',out:'Handed to staff',dur:'0:41',sum:'Severe tooth pain, transferred to front desk'},
+ {time:'11:15',agent:'Skyline Realty',caller:'+91 98••• ••390',lang:'English',out:'Lead qualified',dur:'1:57',sum:'2 BHK under ₹1.3 Cr, callback Monday'}];
+const OUTC={'Appointment booked':'o-book','Site visit booked':'o-book','Table booked':'o-book','Demo class booked':'o-book','Lead qualified':'o-lead','Question answered':'o-faq','Handed to staff':'o-hand','Call ended':'o-faq'};
+function countUp(el,to,suf=''){if(RM){el.textContent=to+suf;return}const t0=performance.now();const st=t=>{const k=Math.min(1,(t-t0)/900);el.textContent=(Number.isInteger(to)?Math.round(to*(1-(1-k)**3)):(to*(1-(1-k)**3)).toFixed(2))+suf;if(k<1)requestAnimationFrame(st)};requestAnimationFrame(st)}
+function renderDash(anim){
+ const booked=session.filter(c=>/booked/.test(c.out)).length;
+ const K=[['Calls handled today',128+session.length,'','+100% answered'],['Bookings made',47+booked,'','37% of calls'],['After-hours calls',31,'','would have been missed'],['Avg response',0.41,'s','under half a second'],['Staff hours saved',14,' h','this week: 62 h']];
+ $('kpis').innerHTML=K.map(k=>`<div class="kpi"><span>${k[0]}</span><b data-to="${k[1]}" data-s="${k[2]}">${k[1]}${k[2]}</b><small>${k[3]}</small></div>`).join('');
+ if(anim)$('kpis').querySelectorAll('b').forEach(b=>countUp(b,+b.dataset.to,b.dataset.s));
+ const H=[[7,2,1],[8,4,1],[9,9,0],[10,14,0],[11,16,0],[12,12,0],[13,11,0],[14,13,0],[15,10,0],[16,12,0],[17,9,0],[18,7,0],[19,4,0],[20,3,1],[21,2,1],[22,1,1]];
+ const mx=16;$('hours').innerHTML=H.map(([h,n,ah])=>`<div><i class="${ah?'ah':''}" style="height:${anim?0:n/mx*100}%" data-h="${n/mx*100}" title="${n} calls"></i><span>${h%12||12}${h<12?'a':'p'}</span></div>`).join('');
+ if(anim)requestAnimationFrame(()=>$('hours').querySelectorAll('i').forEach(i=>i.style.height=i.dataset.h+'%'));
+ const bar=(l,p)=>`<div class="bar"><div class="t"><span>${esc(l)}</span><b>${p}%</b></div><div class="f"><i style="width:${p}%"></i></div></div>`;
+ $('langs').innerHTML=[['Hinglish',48],['Hindi',31],['English',21]].map(x=>bar(...x)).join('');
+ $('outs').innerHTML=[['Booked',37],['Question answered',34],['Lead qualified',18],['Handed to staff',11]].map(x=>bar(...x)).join('');
+ $('calls').innerHTML=[...session,...BASE].map(c=>`<tr><td>${esc(c.time)}</td><td>${esc(c.agent)}</td><td>${esc(c.caller)}</td><td>${esc(c.lang)}</td><td><span class="pill ${OUTC[c.out]||'o-faq'}">${esc(c.out)}</span></td><td>${esc(c.dur)}</td><td style="white-space:normal;min-width:220px">${esc(c.sum)}</td></tr>`).join('');
+}
+
+/* ---------- setup ---------- */
+function renderSetup(){
+ $('setName').textContent=A.kb.business;
+ $('form').innerHTML=Object.entries(A.kbLabels).map(([k,l],i)=>`<label class="${i>3?'w':''}" for="kb-${k}">${esc(l)}<input id="kb-${k}" value="${esc(A.kb[k])}"></label>`).join('');
+}
+$('saveKb').addEventListener('click',()=>{Object.keys(A.kbLabels).forEach(k=>{const v=$('kb-'+k).value.trim();if(v)A.kb[k]=v});renderAgents();$('savedMsg').classList.add('on');setTimeout(()=>$('savedMsg').classList.remove('on'),2600)});
+$('testKb').addEventListener('click',()=>{$('saveKb').click();$('t-live').click()});
+
+renderAgents();renderDash(false);
+}
+</script>
+</body>
+</html>
