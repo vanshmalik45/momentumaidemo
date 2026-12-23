@@ -23,9 +23,16 @@ Pick one of four sample agents and watch a call happen:
 | Admissions Desk | Bright Future Academy, Laxmi Nagar | Course enquiries, fees, free demo class booking |
 
 - **Play sample call:** a full scripted call with voice.
-- **Start live call:** talk to the agent yourself. Type as the caller, or use the mic button (Chrome or Edge).
+- **Call the agent live:** the phone rings, the agent picks up and the call is fully hands-free. Speak after the agent, it replies out loud and starts listening again on its own.
+  - Live captions show your words while you speak.
+  - Tap the mic while the agent is talking to interrupt it, or tap it while it listens to mute.
+  - If you stay quiet, the agent checks in ("Hello? Kya aap line par hain?").
+  - Understands spoken times and numbers like "saade 4 baje", "char baje", "four people at eight pm".
+  - You can also type as the caller at any time.
 - The agent replies in the caller's language, answers questions from the knowledge base, lets callers change a slot mid-call and hands over to staff when asked.
 - The side panel shows every action as it happens: booking, WhatsApp confirmation, CRM update, reminder and the updated schedule.
+
+![Live call listening](docs/live-listening.png)
 
 ### 2. Dashboard
 Calls handled, bookings, after-hours calls, response time, calls by hour, caller language split, outcomes and a recent calls table. Calls made in the demo appear at the top.
@@ -40,6 +47,7 @@ Edit the business details (timings, fees, address and more), click **Test in liv
 ## Try these lines in a live call
 
 - `kal shaam 6 baje ka appointment milega?`
+- `saade 4 baje chalega`
 - `fees kitni hai?`
 - `nahi, 7 baje karo`
 - `staff se baat karni hai`
@@ -53,7 +61,7 @@ It is a single static page with no build step and no backend.
 - **Netlify:** drag this folder onto [app.netlify.com/drop](https://app.netlify.com/drop), or connect this repo with no build command and publish directory `/`.
 - **GitHub Pages:** Settings, Pages, deploy from the `main` branch, root folder.
 
-The microphone needs HTTPS (Netlify or GitHub Pages) and Chrome or Edge. Typing works everywhere.
+The live voice call needs HTTPS (Netlify or GitHub Pages), Chrome or Edge, an internet connection and microphone permission. Typing works everywhere.
 
 ## Notes
 

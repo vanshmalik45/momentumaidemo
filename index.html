@@ -106,7 +106,8 @@ button{cursor:pointer}
 .btn:active{transform:scale(.97)}
 .btn svg{width:18px;height:18px}
 .b-lime{background:var(--lime);color:#0b0d0a}.b-dark{background:var(--p2);border:1px solid var(--line)}.b-red{background:var(--red);color:#fff}
-.b-mic.rec{background:var(--red);color:#fff;animation:pulse 1s infinite}
+.b-mic.rec{background:var(--lime);color:#0b0d0a;animation:micglow 1.2s infinite}
+@keyframes micglow{0%{box-shadow:0 0 0 0 #b8e07a99}100%{box-shadow:0 0 0 12px #b8e07a00}}
 .start{flex:1;display:grid;place-items:center;text-align:center;padding:30px 20px;gap:14px}
 .ring{width:120px;height:120px;border-radius:50%;background:var(--g2);display:grid;place-items:center;position:relative;margin:0 auto}
 .ring img{width:62px}
@@ -116,6 +117,16 @@ button{cursor:pointer}
 .start h2{font-size:34px}
 .start p{color:var(--mute);max-width:44ch;margin:0 auto}
 .start .row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.status{display:flex;align-items:center;gap:10px;margin:0 12px 10px;padding:9px 14px;border-radius:12px;background:var(--p2);border:1px solid var(--line);font-size:14px;font-weight:600;color:var(--mute)}
+.status i{width:10px;height:10px;border-radius:50%;background:var(--mute);flex:none}
+.status.listen{color:var(--lime);border-color:var(--g)}.status.listen i{background:var(--lime);animation:pulse 1s infinite}
+.status.speak i{background:#cfe6d4;animation:pulse .6s infinite}
+.status.calling{color:var(--amber)}.status.calling i{background:var(--amber);animation:pulse .5s infinite}
+.status.mute{color:var(--red)}.status.mute i{background:var(--red)}
+.m.interim{opacity:.75;border:1px dashed var(--g);background:transparent}
+.av.ringing{animation:shake .5s infinite}
+@keyframes shake{25%{transform:rotate(-8deg)}75%{transform:rotate(8deg)}}
+.hint{font-size:13px;color:var(--mute);margin:0}
 .sum{margin:6px 18px 12px;border:1px solid var(--g);border-radius:16px;padding:14px;background:#1e5b3a22;animation:in .4s var(--ease)}
 .sum h3{font-size:20px;margin-bottom:8px}
 .sum dl{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:0}
@@ -170,18 +181,20 @@ button{cursor:pointer}
       <div class="start" id="start">
         <div class="ring"><img src="assets/mark-light.png" alt=""></div>
         <h2 id="startTitle">Call the clinic</h2>
-        <p id="startText">Play a sample call, or start a live call and talk to the agent yourself in Hindi, English or Hinglish.</p>
-        <div class="row">
+        <p id="startText">Play a sample call, or call the agent yourself and talk in Hindi, English or Hinglish.</p>
+        <div class="row" id="startBtns">
           <button class="btn b-lime" id="play"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>Play sample call</button>
-          <button class="btn b-dark" id="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Start live call</button>
+          <button class="btn b-dark" id="live"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Call the agent live</button>
         </div>
+        <p class="hint" id="startHint">Live call is hands-free: just speak after the agent. Best in Chrome or Edge with your mic on.</p>
       </div>
       <div class="tx" id="tx" aria-live="polite" hidden></div>
       <div id="sumBox"></div>
       <div class="intent" id="intent" hidden></div>
+      <div class="status" id="status" hidden><i></i><span></span></div>
       <div class="cbar" id="cbar" hidden>
         <input id="say" placeholder="Speak as the caller, e.g. kal 4 baje appointment chahiye" autocomplete="off">
-        <button class="btn b-dark b-mic" id="mic" title="Talk with your microphone" aria-label="Talk with your microphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></button>
+        <button class="btn b-dark b-mic" id="mic" title="Mic: tap to mute, unmute or interrupt the agent" aria-label="Microphone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM6 11a6 6 0 0 0 12 0M12 17v4"/></svg></button>
         <button class="btn b-lime" id="send">Send</button>
         <button class="btn b-red" id="end">End call</button>
       </div>
@@ -315,8 +328,12 @@ function pTime(t,force,pmDef){
  const s=t.toLowerCase();
  const cue=/baje|bje|am|pm|:|\.\d\d|o'?clock|subah|shaam|sham|dopahar|raat|morning|evening|afternoon|night/.test(s);
  if(!cue&&!force)return null;
- const m=s.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.)?/);
+ const m=s.match(/(\d{1,2})(?:[:.](\d{2}))?\s*(am|pm|a\.m\.|p\.m\.|baje|bje|o'?clock)/)
+  ||s.match(/(?:subah|shaam|sham|dopahar|raat|at|by|around)\s+(\d{1,2})(?:[:.](\d{2}))?/)
+  ||s.match(/(\d{1,2})[:.](\d{2})/)
+  ||s.replace(/\d{1,2}\s*(log|logon|people|persons|guests|jan|bhk|lakh|crore|cr)\b/g,'').match(/(\d{1,2})(?:[:.](\d{2}))?/);
  if(!m)return null;
+ if(m[3]&&!/^[ap]/.test(m[3]))m[3]=undefined;
  let h=+m[1],mi=+(m[2]||0);if(h>23||mi>59)return null;
  const ap=m[3]?m[3][0]:null;
  if(ap==='p'&&h<12)h+=12;else if(ap==='a'&&h===12)h=0;
@@ -334,6 +351,17 @@ function pName(t,force){
 }
 const pNum=(t,force,re)=>{const m=t.match(re||/(\d{1,3})\s*(log|people|persons|guests|jan|members|adults)?/i);if(!m)return null;if(!force&&!m[2])return null;return +m[1]};
 
+// spoken numbers: "char baje", "four pm", "saade 4"
+const NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,ek:1,do:2,teen:3,char:4,chaar:4,paanch:5,panch:5,chhe:6,chhah:6,che:6,saat:7,aath:8,aanth:8,nau:9,das:10,gyarah:11,barah:12,baarah:12};
+function norm(t){
+ let s=' '+t+' ';
+ s=s.replace(/\b(baaje|bajey|bajay)\b/gi,'baje');
+ s=s.replace(/\b([a-z]+)\b(?=\s*(?:baje|bje|log|logon|people|persons|guests|bhk|pm|am|p\.m\.|a\.m\.|o'?clock|lakh|crore))/gi,(m,w)=>NUMW[w.toLowerCase()]??m);
+ s=s.replace(/\b(one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\b/gi,w=>NUMW[w.toLowerCase()]);
+ s=s.replace(/\bsaa?de\s+(\d{1,2})\b/gi,'$1:30').replace(/\bsava\s+(\d{1,2})\b/gi,'$1:15').replace(/\bpaune\s+(\d{1,2})\b/gi,(m,n)=>`${(+n+11)%12||12}:45`).replace(/\bdhai\b/gi,'2:30').replace(/\bdedh\b/gi,'1:30');
+ return s.trim();
+}
+
 // agents
 const AGENTS=[
  {id:'clinic',icon:IC.clinic,role:'AI Receptionist',short:'Clinic appointments',
@@ -346,7 +374,7 @@ const AGENTS=[
    time:{hi:(s)=>`${s.day.label} ko 11:30 AM, 4:00 PM aur 6:30 PM ke slots free hain. Kaunsa time suit karega?`,en:(s)=>`On ${s.day.label} we have 11:30 AM, 4:00 PM and 6:30 PM free. Which time works for you?`},
    name:{hi:'Perfect. Booking ke liye aapka naam bata dijiye?',en:'Great. May I have your name for the booking?'}},
   confirm:{hi:(s,k)=>`${s.name} ji, ${s.day.label} ko ${s.time} par ${k.business} mein appointment confirm kar doon?`,en:(s,k)=>`${s.name}, shall I confirm your appointment at ${k.business} on ${s.day.label} at ${s.time}?`},
-  done:{hi:(s)=>`Ho gaya! ${s.day.label}, ${s.time} confirm hai. Maine aapko WhatsApp par details bhej di hain, aur ek din pehle reminder bhi aa jayega. Aur kuch?`,en:(s)=>`Done! You're booked for ${s.day.label} at ${s.time}. I've sent the details on WhatsApp, and you'll get a reminder a day before. Anything else?`},
+  done:{hi:(s)=>`Ho gaya! ${s.day.label}, ${s.time} confirm hai. Maine aapko WhatsApp par details bhej di hain, aur ek din pehle reminder bhi aa jayega. Dhanyavaad, aapka din shubh ho!`,en:(s)=>`Done! You're booked for ${s.day.label} at ${s.time}. I've sent the details on WhatsApp, and you'll get a reminder a day before. Thank you, have a great day!`},
   faqs:[
    {re:/timing|time kya|kab khul|kab tak|\bopen|\bclose|\bhours|\bband\b/,hi:k=>`Clinic ${k.hours} khula rehta hai.`,en:k=>`We're open ${k.hours}.`},
    {re:/\bfees?\b|charge|kitna|kitni|\bcost|price|paisa/,hi:k=>`Consultation fee ${k.price} hai. Treatment ka cost doctor check-up ke baad batayenge.`,en:k=>`The consultation is ${k.price}. Treatment costs are shared after the check-up.`},
@@ -367,7 +395,7 @@ const AGENTS=[
    time:{hi:(s)=>`${s.day.label} ko 11 AM, 2 PM aur 5 PM ke visit slots hain. Kaunsa time?`,en:(s)=>`On ${s.day.label} we have visits at 11 AM, 2 PM and 5 PM. Which time?`},
    name:{hi:'Aapka naam kya hai?',en:'May I have your name?'}},
   confirm:{hi:(s,k)=>`${s.name} ji, ${s.bhk} BHK, budget ${s.budget}, ${s.day.label} ${s.time} ko site visit book kar doon?`,en:(s,k)=>`${s.name}, shall I book a site visit for a ${s.bhk} BHK, budget ${s.budget}, on ${s.day.label} at ${s.time}?`},
-  done:{hi:()=>`Site visit book ho gaya! Hamare advisor aapko WhatsApp par location aur project details bhej rahe hain.`,en:()=>`Your site visit is booked! Our advisor will WhatsApp you the location and project details.`},
+  done:{hi:()=>`Site visit book ho gaya! Hamare advisor aapko WhatsApp par location aur project details bhej rahe hain. Dhanyavaad!`,en:()=>`Your site visit is booked! Our advisor will WhatsApp you the location and project details. Thank you!`},
   faqs:[{re:/price|rate|kitna|cost|kitne ka/,hi:k=>`Abhi hamare paas ${k.price} ke options hain.`,en:k=>`Current options start at ${k.price}.`},
    {re:/project|location|kahan|where|sector/,hi:k=>`Hamare paas ${k.extra} mein projects hain.`,en:k=>`We have projects at ${k.extra}.`},
    {re:/loan|emi|bank/,hi:()=>'Ji, hum home loan mein bhi help karte hain, advisor aapko EMI options batayenge.',en:()=>'Yes, we help with home loans too. Your advisor will share EMI options.'}],
@@ -400,7 +428,7 @@ const AGENTS=[
    time:{hi:(s)=>`${s.day.label} ko 10 AM aur 4 PM par demo class hai. Kaunsa time?`,en:(s)=>`On ${s.day.label} demo classes are at 10 AM and 4 PM. Which one?`},
    name:{hi:'Student ka naam bata dijiye?',en:"What's the student's name?"}},
   confirm:{hi:(s)=>`${s.name} ke liye ${s.course} demo class, ${s.day.label} ${s.time}. Confirm karun?`,en:(s)=>`A ${s.course} demo class for ${s.name} on ${s.day.label} at ${s.time}. Shall I confirm?`},
-  done:{hi:()=>'Demo class book ho gayi! Fee structure aur address WhatsApp par bhej diye hain.',en:()=>"The demo class is booked! I've sent the fee structure and address on WhatsApp."},
+  done:{hi:()=>'Demo class book ho gayi! Fee structure aur address WhatsApp par bhej diye hain. Dhanyavaad!',en:()=>"The demo class is booked! I've sent the fee structure and address on WhatsApp. Thank you!"},
   faqs:[{re:/\bfees?\b|kitna|kitni|\bcost|price/,hi:k=>`Fees: ${k.price}. Scholarship test bhi hota hai.`,en:k=>`Fees: ${k.price}. We also run a scholarship test.`},
    {re:/batch|timing|time kya|\bkab\b/,hi:k=>`Batches ${k.hours} ke beech chalte hain.`,en:k=>`Batches run ${k.hours}.`},
    {re:/address|kahan|where/,hi:k=>`Hum ${k.address} mein hain.`,en:k=>`We're at ${k.address}.`}],
@@ -439,7 +467,7 @@ function stopSpeak(){try{speechSynthesis.cancel()}catch(e){}}
 // waveform
 $('wave').innerHTML=Array.from({length:48},()=>'<i></i>').join('');
 const bars=[...$('wave').children];let waveOn=false;
-(function anim(){if(waveOn&&!RM)bars.forEach((b,i)=>b.style.height=(12+Math.abs(Math.sin(Date.now()/160+i*.6))*70*Math.random()+8)+'%');requestAnimationFrame(anim)})();
+(function anim(){if(waveOn&&!RM){const l=recOn?micLevel():null,n=Date.now();bars.forEach((b,i)=>b.style.height=(l==null?12+Math.abs(Math.sin(n/160+i*.6))*70*Math.random()+8:6+l*92*(.35+.65*Math.abs(Math.sin(n/120+i*.5))))+'%')}requestAnimationFrame(anim)})();
 const setWave=on=>{waveOn=on;$('wave').classList.toggle('on',on);$('av').classList.toggle('talk',on);if(!on)bars.forEach(b=>b.style.height='8%')};
 
 // UI render
@@ -469,11 +497,26 @@ function slotChips(){const names={day:'Day',time:'Time',name:'Name',people:'Gues
 
 // call lifecycle
 function resetSide(){actN=0;$('acts').innerHTML='<li class="empty">Actions appear here as the call happens.</li>';$('actCount').textContent='0 actions';$('wa').innerHTML='<p class="wa-e">Confirmation will appear here</p>';renderCal()}
-async function startCall(){
+async function startCall(isLive){
  stopSpeak();resetSide();$('sumBox').innerHTML='';
- const me=S={slots:{},stage:'open',lang:'hi',intent:null,turns:0,faq:0,hand:false,log:[]};
- $('start').hidden=true;$('tx').hidden=false;$('tx').innerHTML='';$('intent').hidden=false;$('cbar').hidden=false;
- t0=Date.now();clearInterval(timerId);timerId=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('timer').textContent=`${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`},500);
+ const me=S={slots:{},stage:'open',lang:'hi',intent:null,turns:0,faq:0,hand:false,log:[],nudged:false};
+ live=!!isLive;silent=0;
+ $('tx').innerHTML='';$('intent').hidden=false;$('cbar').hidden=false;$('status').hidden=false;
+ $('timer').textContent='00:00';clearInterval(timerId);
+ if(live){
+  $('start').hidden=false;$('startBtns').hidden=true;$('startHint').hidden=true;$('tx').hidden=true;
+  $('startTitle').textContent=`Calling ${A.kb.business}`;$('startText').textContent='Ringing… allow the microphone if your browser asks.';
+  setStatus('calling','Ringing…');$('av').classList.add('ringing');
+  const micP=SR?getMic():Promise.resolve(false);
+  await ring(2800);$('av').classList.remove('ringing');
+  const ok=await micP;if(S!==me)return me;
+  $('startBtns').hidden=false;$('startHint').hidden=false;$('startTitle').textContent=`Call ${A.kb.business}`;
+  handsFree=!!(SR&&ok);
+  if(!SR)toast('Voice input needs Chrome or Edge. Type as the caller below.');
+  else if(!ok)micBlocked();
+ }else setStatus('','Sample call');
+ $('start').hidden=true;$('tx').hidden=false;
+ t0=Date.now();timerId=setInterval(()=>{const s=Math.floor((Date.now()-t0)/1000);$('timer').textContent=`${String(s/60|0).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`},500);
  addMsg('sys',`Call connected · ${hm(new Date())} · ${A.kb.business}`);
  act('☎','Call answered in 1 ring','Inbound call, recording and transcript on');
  slotChips();
@@ -482,10 +525,12 @@ async function startCall(){
 }
 async function agentSay(text){
  const me=S;if(!me)return;
- busy=true;typing(true);const lat=340+Math.round(Math.random()*140);await sleep(lat+250);if(S!==me)return;typing(false);
+ busy=true;if(live||!playing)setStatus('','Thinking…');typing(true);const lat=340+Math.round(Math.random()*140);await sleep(lat+250);if(S!==me)return;typing(false);
  $('lat').textContent=`${lat} ms response`;
+ if(live)setStatus('speak',`${A.role} is speaking${handsFree?' · tap the mic to interrupt':''}`);
  addMsg('a',text);S.log.push(['a',text]);setWave(true);await speak(text,false);if(S!==me)return;setWave(false);busy=false;
  if(!playing&&queue.length&&S&&S.stage!=='done')setTimeout(()=>caller(queue.shift()),0);
+ else if(live&&S.stage!=='done'){if(handsFree)setTimeout(listen,120);else setStatus('mute',SR&&micStream?'Mic muted · tap the mic to talk, or type':'Type your reply below')}
 }
 function detectLang(t){const lw=t.toLowerCase();if(HI.test(lw))S.lang='hi';else if(/\b(i|my|the|is|please|can|want|would|need|looking|what|how|for|you)\b/.test(lw)&&(lw.match(/[a-z]+/g)||[]).length>=3)S.lang='en';$('lang').textContent=`Caller: ${LANG_LBL[S.lang]}`}
 async function caller(text){
@@ -493,7 +538,7 @@ async function caller(text){
  if(S.stage==='done')return;
  if(busy){queue.push(text);return}
  const me=S;addMsg('c',text);S.log.push(['c',text]);S.turns++;detectLang(text);
- const reply=think(text);
+ const reply=think(norm(text));
  await agentSay(reply);
  if(S===me&&S.stage==='done'){queue=[];await finish()}
 }
@@ -548,6 +593,7 @@ async function finish(){
  await sleep(500);if(gone())return;endCall(true,dur);
 }
 function endCall(auto,dur){
+ stopListening();live=false;handsFree=false;dropMic();$('status').hidden=true;$('av').classList.remove('ringing');
  queue=[];stopSpeak();setWave(false);clearInterval(timerId);playing=false;busy=false;
  if(!S)return;
  dur=dur||Math.max(1,Math.round((Date.now()-t0)/1000));
@@ -568,28 +614,65 @@ async function playSample(){
  for(const line of A.sample){if(S!==me||!playing)return;await sleep(600);
   // caller "speaks"
   setWave(true);const d=addMsg('c',line);S.log.push(['c',line]);S.turns++;detectLang(line);await speak(line,true);setWave(false);
-  if(S!==me)return;const reply=think(line);await agentSay(reply);if(S&&S.stage==='done'){await finish();return}}
+  if(S!==me)return;const reply=think(norm(line));await agentSay(reply);if(S&&S.stage==='done'){await finish();return}}
 }
 
-// mic
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let rec=null,recOn=false;
+// live call: ringtone, mic, hands-free listening
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+let rec=null,recOn=false,live=false,handsFree=false,micStream=null,analyser=null,actx=null,silent=0,interimEl=null;
 function toast(t){addMsg('sys',t)}
-$('mic').addEventListener('click',()=>{
+function setStatus(k,t){const el=$('status');el.className='status '+(k||'');el.querySelector('span').textContent=t}
+function audio(){try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx}catch(e){return null}}
+function ring(ms){const c=audio();if(c){try{const g=c.createGain();g.gain.value=0;g.connect(c.destination);const t0=c.currentTime,end=t0+ms/1000;
+ [400,450].forEach(f=>{const o=c.createOscillator();o.frequency.value=f;o.connect(g);o.start(t0);o.stop(end)});
+ for(let t=t0+.05;t<end;t+=2.4){g.gain.setValueAtTime(.05,t);g.gain.setValueAtTime(0,t+.4);g.gain.setValueAtTime(.05,t+.6);g.gain.setValueAtTime(0,Math.min(t+1,end))}}catch(e){}}
+ return sleep(ms)}
+async function getMic(){
+ if(micStream)return true;
+ try{micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true}});
+  const c=audio();if(c){const src=c.createMediaStreamSource(micStream);analyser=c.createAnalyser();analyser.fftSize=256;src.connect(analyser)}
+  return true}catch(e){return false}}
+function dropMic(){if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null;analyser=null}}
+function micLevel(){if(!analyser)return .25+Math.random()*.3;const d=new Uint8Array(analyser.fftSize);analyser.getByteTimeDomainData(d);let m=0;for(const v of d)m=Math.max(m,Math.abs(v-128));return Math.min(1,m/45)}
+function micBlocked(){toast('Microphone is blocked here. Open the hosted demo link in Chrome to talk, or type as the caller below.');setStatus('mute','Typing mode · type your reply below')}
+function stopListening(){if(rec){rec._skip=true;try{rec.abort()}catch(e){}}rec=null;recOn=false;$('mic').classList.remove('rec');if(interimEl){interimEl.remove();interimEl=null}}
+function listen(){
+ if(!live||!handsFree||!S||busy||recOn||S.stage==='done')return;
+ const me=S;let r;
+ try{r=new SR();r.lang='en-IN';r.interimResults=true;r.continuous=false;r.maxAlternatives=1}catch(e){handsFree=false;micBlocked();return}
+ rec=r;let heard='',sent=false;
+ r.onstart=()=>{recOn=true;$('mic').classList.add('rec');setWave(true);setStatus('listen',S&&S.lang==='en'?'Listening… go ahead and speak':'Sun rahi hoon… boliye')};
+ r.onresult=e=>{let t='',fin=false;for(const x of e.results){t+=x[0].transcript;if(x.isFinal)fin=true}
+  heard=t.trim();if(!heard)return;silent=0;
+  if(!interimEl){interimEl=addMsg('c','');interimEl.classList.add('interim')}
+  interimEl.innerHTML=`<small>Caller · speaking</small>${esc(heard)}`;$('tx').scrollTop=1e6;
+  if(fin&&!sent){sent=true;interimEl.remove();interimEl=null;try{r.stop()}catch(e){}caller(heard)}};
+ r.onerror=e=>{if(e.error==='not-allowed'||e.error==='service-not-allowed'||e.error==='audio-capture'){handsFree=false;r._skip=true;micBlocked()}
+  else if(e.error==='network'){handsFree=false;r._skip=true;toast('Voice recognition needs an internet connection. Type as the caller below.');setStatus('mute','Typing mode')}};
+ r.onend=()=>{if(rec===r){recOn=false;rec=null;$('mic').classList.remove('rec')}
+  if(!busy)setWave(false);
+  if(r._skip||S!==me||!S)return;
+  if(!sent&&heard){sent=true;if(interimEl){interimEl.remove();interimEl=null}caller(heard);return}
+  if(sent)return;
+  silent++;
+  if(silent>=2&&!S.nudged){S.nudged=true;silent=0;agentSay(S.lang==='en'?'Hello? Are you still there? Take your time, I\'m listening.':'Hello? Kya aap line par hain? Aaram se boliye, main sun rahi hoon.');return}
+  setTimeout(listen,150)};
+ try{r.start()}catch(e){setTimeout(listen,400)}
+}
+$('mic').addEventListener('click',async()=>{
  if(!SR){toast('Voice input needs Chrome or Edge. You can type as the caller instead.');return}
- if(recOn){rec&&rec.stop();return}
- try{stopSpeak();rec=new SR();rec.lang='en-IN';rec.interimResults=true;rec.maxAlternatives=1;
-  rec.onstart=()=>{recOn=true;$('mic').classList.add('rec');setWave(true)};
-  rec.onresult=e=>{let t='';for(const r of e.results)t+=r[0].transcript;$('say').value=t;if(e.results[e.results.length-1].isFinal){$('say').value='';caller(t)}};
-  rec.onerror=e=>{toast(e.error==='not-allowed'||e.error==='service-not-allowed'?'Microphone is blocked here. Open the hosted demo in Chrome to talk, or type as the caller.':'Didn\'t catch that, please try again or type.')};
-  rec.onend=()=>{recOn=false;$('mic').classList.remove('rec');setWave(false)};
-  rec.start()}catch(e){toast('Microphone is not available here. Type as the caller instead.')}
+ if(!S||!live){toast('Start a live call to talk with your voice.');return}
+ if(busy&&speechSynthesis.speaking){handsFree=true;stopSpeak();return}
+ if(handsFree&&micStream){handsFree=false;stopListening();setWave(false);setStatus('mute','Mic muted · tap the mic to talk, or type');return}
+ if(!micStream&&!(await getMic())){micBlocked();return}
+ handsFree=true;silent=0;listen();
 });
 
 // events
-$('agents').addEventListener('click',e=>{const b=e.target.closest('.ag');if(!b)return;if(S)endCall();A=AGENTS.find(a=>a.id===b.dataset.id);renderAgents();$('start').hidden=false;$('tx').hidden=true;$('sumBox').innerHTML='';$('startText').textContent='Play a sample call, or start a live call and talk to the agent yourself in Hindi, English or Hinglish.';resetSide()});
+$('agents').addEventListener('click',e=>{const b=e.target.closest('.ag');if(!b)return;if(S)endCall();A=AGENTS.find(a=>a.id===b.dataset.id);renderAgents();$('start').hidden=false;$('tx').hidden=true;$('sumBox').innerHTML='';$('startText').textContent='Play a sample call, or call the agent yourself and talk in Hindi, English or Hinglish.';resetSide()});
 $('play').addEventListener('click',playSample);
-$('live').addEventListener('click',()=>{playing=false;startCall().then(()=>$('say').focus())});
-$('send').addEventListener('click',()=>{const v=$('say').value;$('say').value='';caller(v)});
+$('live').addEventListener('click',()=>{playing=false;audio();startCall(true).then(()=>{if(!handsFree)$('say').focus()})});
+$('send').addEventListener('click',()=>{const v=$('say').value.trim();$('say').value='';if(!v)return;if(recOn)stopListening();caller(v)});
 $('say').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('send').click()}});
 $('end').addEventListener('click',()=>endCall(false));
 document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{
