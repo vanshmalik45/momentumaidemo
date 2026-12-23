@@ -29,6 +29,7 @@ Pick one of four sample agents and watch a call happen:
   - If you stay quiet, the agent checks in ("Hello? Kya aap line par hain?").
   - Understands spoken times and numbers like "saade 4 baje", "char baje", "four people at eight pm".
   - You can also type as the caller at any time.
+- The agent reacts to what the caller actually says: greetings, "who are you?", thanks and goodbyes, pain or urgency, reschedules, and extra questions like payment, parking, Jain food, scholarships or RERA. When it doesn't understand, it says so in a new way and guides the caller back instead of repeating itself.
 - The agent replies in the caller's language, answers questions from the knowledge base, lets callers change a slot mid-call and hands over to staff when asked.
 - The side panel shows every action as it happens: booking, WhatsApp confirmation, CRM update, reminder and the updated schedule.
 
@@ -82,5 +83,7 @@ docs/             Screenshots for this README
 - **Keshav Raj**, Co-Founder
 - **Sagar Yadav**, Co-Founder & CMO
 - **Krish Kumar**, Tech Lead
+
+Built by [Vansh Malik](https://vanshportfoliodtu.netlify.app).
 
 © 2026 Momentum AI. All rights reserved.

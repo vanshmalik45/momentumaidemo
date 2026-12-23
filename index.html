@@ -20,6 +20,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:3px solid var(--lime);outline-offset:2px}
 .pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 10px;font-size:12.5px;font-weight:600}
+.foot{max-width:1440px;margin:0 auto;padding:22px 20px 34px;border-top:1px solid var(--line);display:flex;flex-wrap:wrap;gap:8px 18px;justify-content:space-between;align-items:center;color:var(--mute);font-size:14px}
+.foot b{color:var(--ink);font-weight:600}
+.foot a{color:var(--lime);text-decoration:none;font-weight:600}.foot a:hover{text-decoration:underline}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -289,6 +292,11 @@ tr.click{cursor:pointer}tr.click:hover td{background:#ffffff06}
   </div>
 </section>
 
+<footer class="foot">
+  <span>Built by <a href="https://vanshportfoliodtu.netlify.app" id="vm" target="_blank" rel="noopener">Vansh Malik</a> · <b>Momentum AI</b></span>
+  <span><a href="https://momentumaisolutions.in" target="_blank" rel="noopener">momentumaisolutions.in</a> · momentumai18@gmail.com</span>
+</footer>
+
 <script>
 {
 const $=i=>document.getElementById(i);
@@ -350,6 +358,35 @@ function pName(t,force){
  return n.split(/\s+/).slice(0,3).map(w=>w[0].toUpperCase()+w.slice(1).toLowerCase()).join(' ');
 }
 const pNum=(t,force,re)=>{const m=t.match(re||/(\d{1,3})\s*(log|people|persons|guests|jan|members|adults)?/i);if(!m)return null;if(!force&&!m[2])return null;return +m[1]};
+
+// extra knowledge and small talk per agent
+const HELP={
+ clinic:{hi:'Main appointment book kar sakti hoon, ya fees, timings aur doctors ke baare mein bata sakti hoon.',en:'I can book an appointment, or tell you about fees, timings and our doctors.'},
+ realty:{hi:'Main aapko projects, prices aur site visit ke baare mein bata sakti hoon.',en:'I can tell you about our projects and prices, and book a site visit.'},
+ food:{hi:'Main table book kar sakti hoon, ya menu aur timings bata sakti hoon.',en:'I can book a table, or tell you about the menu and timings.'},
+ edu:{hi:'Main courses, fees aur free demo class ke baare mein bata sakti hoon.',en:'I can tell you about courses, fees and book a free demo class.'}};
+const MORE={
+ clinic:[
+  {re:/\b(upi|card|cash|payment|pay|gpay|paytm)\b/,hi:()=>'Hum UPI, card aur cash teeno lete hain.',en:()=>'We accept UPI, cards and cash.'},
+  {re:/parking/,hi:()=>'Ji, clinic ke saamne parking available hai.',en:()=>'Yes, parking is available right outside the clinic.'},
+  {re:/insurance|cashless|mediclaim/,hi:()=>'Insurance ke liye hamari team aapko WhatsApp par details bhej degi.',en:()=>'Our team will share insurance details with you on WhatsApp.'},
+  {re:/root canal|rct|braces|implant|cleaning|scaling|filling|whitening|extraction|daant nikal/,hi:k=>`Ye treatment hum karte hain. Exact cost check-up ke baad doctor batayenge, consultation ${k.price} hai.`,en:k=>`Yes, we do that. The doctor will share the exact cost after a check-up; the consultation is ${k.price}.`},
+  {re:/bachche|bacche|child|kid|baby/,hi:()=>'Ji, hum bachchon ka bhi treatment karte hain.',en:()=>'Yes, we treat children too.'}],
+ realty:[
+  {re:/possession|ready to move|ready|construction/,hi:()=>'Sector 79 ready to move hai, aur Dwarka Expressway project mein possession 2027 mein hai.',en:()=>'Sector 79 is ready to move in; the Dwarka Expressway project has possession in 2027.'},
+  {re:/rera/,hi:()=>'Ji, dono projects RERA registered hain.',en:()=>'Yes, both projects are RERA registered.'},
+  {re:/amenit|pool|gym|club|park/,hi:()=>'Clubhouse, pool, gym aur kids play area sab hai.',en:()=>'There is a clubhouse, pool, gym and a kids play area.'}],
+ food:[
+  {re:/\b(veg|jain|vegetarian|non ?veg|chicken)\b/,hi:()=>'Veg, non-veg aur Jain, teeno options hain.',en:()=>'We have veg, non-veg and Jain options.'},
+  {re:/birthday|anniversary|decoration|cake|party/,hi:()=>'Birthday ke liye hum table decorate kar dete hain, bas booking ke time bata dijiye.',en:()=>'We can decorate the table for a birthday, just mention it while booking.'},
+  {re:/parking|valet/,hi:()=>'Ji, valet parking available hai.',en:()=>'Yes, we have valet parking.'}],
+ edu:[
+  {re:/scholarship|discount/,hi:()=>'Har Sunday scholarship test hota hai, jisme 50% tak fee off mil sakti hai.',en:()=>'We hold a scholarship test every Sunday with up to 50% off the fees.'},
+  {re:/online/,hi:()=>'Ji, online aur offline dono batches hain.',en:()=>'Yes, we run both online and offline batches.'},
+  {re:/batch size|kitne students|students/,hi:()=>'Ek batch mein maximum 30 students hote hain.',en:()=>'Each batch has at most 30 students.'},
+  {re:/result|selection|rank|topper/,hi:()=>'Pichle saal hamare 120 students ka selection hua tha.',en:()=>'Last year 120 of our students were selected.'}]};
+const ASKLBL={day:{hi:'kaunsa din, jaise kal ya Saturday',en:'which day, like tomorrow or Saturday'},time:{hi:'kaunsa time, jaise 4 baje ya shaam 6:30',en:'what time, like 4 PM or 6:30 in the evening'},name:{hi:'aapka naam',en:'your name'},people:{hi:'kitne log aa rahe hain',en:'how many people are coming'},bhk:{hi:'kitne BHK chahiye, 2, 3 ya 4',en:'how many bedrooms, 2, 3 or 4'},budget:{hi:'aapka budget, jaise 1 crore',en:'your budget, for example 1 crore'},course:{hi:'kaunsa course, JEE, NEET ya Foundation',en:'which course, JEE, NEET or Foundation'}};
+const pick=a=>a[Math.floor(Math.random()*a.length)];
 
 // spoken numbers: "char baje", "four pm", "saade 4"
 const NUMW={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12,ek:1,do:2,teen:3,char:4,chaar:4,paanch:5,panch:5,chhe:6,chhah:6,che:6,saat:7,aath:8,aanth:8,nau:9,das:10,gyarah:11,barah:12,baarah:12};
@@ -445,6 +482,8 @@ const SLOTP={
  course:(t)=>{const m=t.toLowerCase().match(/\b(jee|neet|foundation)\b/);return m?(m[1]==='foundation'?'Foundation':m[1].toUpperCase()):null}
 };
 
+AGENTS.forEach(a=>{a.faqs.unshift(...MORE[a.id]);a.help=HELP[a.id]});
+
 // state
 let queue=[],A=AGENTS[0],S=null,timerId=null,t0=0,busy=false,playing=false,session=[];
 const LANG_LBL={hi:'Hinglish',en:'English'};
@@ -532,7 +571,7 @@ async function agentSay(text){
  if(!playing&&queue.length&&S&&S.stage!=='done')setTimeout(()=>caller(queue.shift()),0);
  else if(live&&S.stage!=='done'){if(handsFree)setTimeout(listen,120);else setStatus('mute',SR&&micStream?'Mic muted · tap the mic to talk, or type':'Type your reply below')}
 }
-function detectLang(t){const lw=t.toLowerCase();if(HI.test(lw))S.lang='hi';else if(/\b(i|my|the|is|please|can|want|would|need|looking|what|how|for|you)\b/.test(lw)&&(lw.match(/[a-z]+/g)||[]).length>=3)S.lang='en';$('lang').textContent=`Caller: ${LANG_LBL[S.lang]}`}
+function detectLang(t){const lw=t.toLowerCase();if(HI.test(lw))S.lang='hi';else if(/\b(i|my|the|is|please|can|want|would|need|looking|what|how|for|you|people|tomorrow|today|at|we|are|have|book)\b/.test(lw)&&(lw.match(/[a-z]+/g)||[]).length>=3)S.lang='en';$('lang').textContent=`Caller: ${LANG_LBL[S.lang]}`}
 async function caller(text){
  text=(text||'').trim();if(!S||!text)return;
  if(S.stage==='done')return;
@@ -545,16 +584,55 @@ async function caller(text){
 function nextSlot(){return A.slots.find(k=>!S.slots[k])}
 function askFor(k){const q=A.ask[k][S.lang];return typeof q==='function'?q(S.slots,A.kb):q}
 function think(text){
- const s=text.toLowerCase(),L=S.lang;
- if(/human|insaan|staff|manager|real person|kisi se baat|doctor se baat|transfer/.test(s)){S.hand=true;S.stage='done';S.intent='Hand-off';act('↗','Warm transfer to staff','Caller asked for a person; summary passed on');
+ const r=think2(text);
+ if(r===S.lastReply){const k=nextSlot();const alt=k?(S.lang==='hi'?`Bas ${ASKLBL[k].hi} bata dijiye.`:`Just tell me ${ASKLBL[k].en}.`):(S.lang==='hi'?'Kya main ye booking confirm kar doon?':'Shall I confirm this booking?');S.lastReply=alt;return alt}
+ S.lastReply=r;return r;
+}
+function think2(text){
+ const s=text.toLowerCase(),L=S.lang,words=(s.match(/[a-z0-9]+/g)||[]).length;
+ const before=Object.keys(S.slots).length;
+ let lead='';
+ // goodbye
+ if(/\b(bye|alvida|bas itna|that'?s all|nothing else|kuch nahi chahiye|baad mein call|call back later|rakhta hoon|rakhti hoon)\b/.test(s)&&S.stage!=='confirm'){
+  S.stage='done';S.noBook=true;return L==='hi'?'Theek hai ji, call karne ke liye dhanyavaad! Kabhi bhi zarurat ho toh call kijiye. Aapka din shubh ho!':'Alright, thank you for calling! Call us any time you need. Have a great day!'}
+ // who are you / are you a bot
+ if(/kaun ho|kaun bol|who are you|who is this|robot|\bbot\b|\bai\b|machine|computer|insaan ho|real ho|are you real|are you human/.test(s)){
+  lead=L==='hi'?`Main ${A.kb.business} ki AI assistant hoon, Momentum AI ne banaya hai. 24 ghante calls leti hoon, aur zarurat ho toh staff se baat karwa deti hoon. `:`I'm the AI assistant for ${A.kb.business}, built by Momentum AI. I answer calls 24/7 and can connect you to our staff any time. `}
+ else if(/human|insaan|staff|manager|real person|kisi se baat|doctor se baat|transfer|receptionist se/.test(s)){S.hand=true;S.stage='done';S.intent='Hand-off';act('↗','Warm transfer to staff','Caller asked for a person; summary passed on');
   return L==='hi'?'Bilkul, main aapko abhi hamare staff se connect kar rahi hoon. Aapki saari details unhe bhej di hain.':'Of course, I\'m connecting you to our team now and passing on everything you\'ve told me.'}
+ // empathy
+ if(/dard|pain|toothache|sujan|swelling|bleeding|khoon|emergency|urgent|bahut takleef|takleef/.test(s)){
+  lead+=L==='hi'?'Oh, ye sunke bura laga. Main aapke liye jaldi se jaldi slot dekhti hoon. ':'I\'m sorry to hear that. Let me find you the earliest slot. ';if(!S.intent)S.intent=A.outcome.replace(' booked',' request')}
+ // cancel or reschedule
+ if(/cancel|reschedule|postpone|shift kar|badal(na|ni|ke)|change (my|the) (booking|appointment)/.test(s)&&S.stage!=='confirm'){
+  lead+=L==='hi'?'Ji, koi baat nahi, main naya slot book kar deti hoon. ':'No problem, I\'ll book a new slot for you. ';S.intent='Reschedule'}
+ // thanks
+ const thanks=/\b(thank|thanks|thank you|shukriya|dhanyavaad|dhanyawad)\b/.test(s);
+ if(thanks&&S.stage!=='confirm')lead+=L==='hi'?'Aapka swagat hai! ':'You\'re welcome! ';
+ const greet=/\b(hello|hi|hey|namaste|namaskar|good (morning|evening|afternoon))\b/.test(s)&&words<=4;
+ const out=core(text,s,L);
+ const gained=Object.keys(S.slots).length>before;
+ // nothing understood: say so in a new way and guide
+ if(!out.understood&&!gained&&!lead){
+  if(greet)return (L==='hi'?'Namaste ji! ':'Hello! ')+A.help[L]+(L==='hi'?' Boliye, kya madad karun?':' How can I help?');
+  if(thanks)return (L==='hi'?'Aapka swagat hai! Aur kuch madad chahiye?':'You\'re welcome! Anything else I can help with?');
+  const k=nextSlot();
+  const sorry=pick(L==='hi'?['Maaf kijiye, ye main theek se samajh nahi paayi. ','Ek baar phir boliye, main samajh nahi paayi. ','Sorry ji, line thodi saaf nahi thi. ']:['Sorry, I didn\'t quite catch that. ','Could you say that again? I didn\'t get it. ','Sorry, I missed that. ']);
+  if(!S.intent)return sorry+A.help[L];
+  if(S.stage==='confirm')return sorry+A.confirm[L](S.slots,A.kb);
+  return sorry+(k?(L==='hi'?`Bas ${ASKLBL[k].hi} bata dijiye.`:`Just tell me ${ASKLBL[k].en}.`):'');
+ }
+ return lead+(lead?out.reply.replace(/^(Ji bilkul|Ji zaroor|Sure)\.\s*/,''):out.reply);
+}
+function core(text,s,L){
+ const R=(reply,understood=true)=>({reply,understood});
  if(S.stage==='confirm'){
-  if(YES.test(s)&&!/\bnahi|no\b/.test(s)){S.stage='done';return A.done[L](S.slots,A.kb)}
+  if(YES.test(s)&&!/\bnahi|no\b/.test(s)){S.stage='done';return R(A.done[L](S.slots,A.kb))}
   if(NO.test(s)){const k=A.slots.includes('time')?'time':A.slots[A.slots.length-1];delete S.slots[k];
    for(const j of A.slots){const v=SLOTP[j](text,false);if(v!=null)S.slots[j]=v}
    slotChips();
-   if(!nextSlot())return (L==='hi'?'Theek hai, badal diya. ':'Sure, updated. ')+A.confirm[L](S.slots,A.kb);
-   S.stage='filling';return (L==='hi'?'Koi baat nahi. ':'No problem. ')+askFor(nextSlot())}
+   if(!nextSlot())return R((L==='hi'?'Theek hai, badal diya. ':'Sure, updated. ')+A.confirm[L](S.slots,A.kb));
+   S.stage='filling';return R((L==='hi'?'Koi baat nahi. ':'No problem. ')+askFor(nextSlot()))}
  }
  // extract slots
  const isQ=/\?|\b(kya|kitna|kitni|kitne|kab|kahan|kaise|what|when|where|how|is it|do you|can i|open)\b/i.test(s)||A.faqs.some(f=>f.re.test(s));
@@ -564,19 +642,20 @@ function think(text){
  // FAQs
  let pre='';
  for(const f of A.faqs){if(f.re.test(s)){pre+=f[L](A.kb)+' ';S.faq++;act('?','Answered from knowledge base',f.en(A.kb));if(!S.intent)S.intent='Enquiry';break}}
- if(/book|appointment|table|visit|demo|flat|ghar|chahiye|milna|reserve|coaching|course|admission/.test(s)&&(!S.intent||S.intent==='Enquiry'))S.intent=A.outcome.replace(' booked',' request');
+ const intentHit=/book|appointment|table|visit|demo|flat|ghar|chahiye|milna|reserve|coaching|course|admission|slot|class|appoint/.test(s);
+ if(intentHit&&(!S.intent||S.intent==='Enquiry'))S.intent=A.outcome.replace(' booked',' request');
  slotChips();
  const k=nextSlot();
- if(!k){S.stage='confirm';return pre+A.confirm[L](S.slots,A.kb)}
- if(!S.intent&&!pre){S.stage='filling';const q=askFor(k);return /^(ji|sure)/i.test(q)?q:(L==='hi'?`Ji zaroor. ${q}`:`Sure. ${q}`)}
+ if(!k){S.stage='confirm';return R(pre+A.confirm[L](S.slots,A.kb))}
+ if(!S.intent&&!pre){S.stage='filling';const q=askFor(k);return R(/^(ji|sure)/i.test(q)?q:(L==='hi'?`Ji zaroor. ${q}`:`Sure. ${q}`),false)}
  const was=S.stage;S.stage='filling';
- let q=askFor(k);if(pre&&was==='filling')q=(L==='hi'?'Toh, ':'So, ')+(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\b/.test(q)?q:q[0].toLowerCase()+q.slice(1));else if(pre)q=(L==='hi'?'Kya main booking kar doon? ':'Shall I book it for you? ')+q.replace(/^(Ji bilkul|Sure)\.\s*/,'');
- return pre+q;
+ let q=askFor(k);if(pre)q=q.replace(/^(Ji bilkul|Ji zaroor|Sure)\.\s*/,'');if(pre&&was==='filling')q=(L==='hi'?'Toh, ':'So, ')+(/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat)\b/.test(q)?q:q[0].toLowerCase()+q.slice(1));
+ return R(pre+q,!!pre||intentHit);
 }
 async function finish(){
  const me=S;const gone=()=>S!==me;
  const sl=S.slots,dur=Math.max(1,Math.round((Date.now()-t0)/1000));
- if(!S.hand){
+ if(!S.hand&&!S.noBook){
   const when=sl.day?`${sl.day.label}, ${sl.time||''}`:'';
   await sleep(300);if(gone())return;act('✓',`${A.outcome}`,`${when}${sl.name?' · '+sl.name:''}`);
   renderCal({time:sl.time||'',day:sl.day?sl.day.label:'',who:sl.name||'Caller'});
@@ -597,12 +676,12 @@ function endCall(auto,dur){
  queue=[];stopSpeak();setWave(false);clearInterval(timerId);playing=false;busy=false;
  if(!S)return;
  dur=dur||Math.max(1,Math.round((Date.now()-t0)/1000));
- const outcome=S.hand?'Handed to staff':S.stage==='done'?A.outcome:S.faq?'Question answered':'Call ended';
+ const outcome=S.hand?'Handed to staff':S.stage==='done'&&!S.noBook?A.outcome:S.faq?'Question answered':'Call ended';
  addMsg('sys',`Call ended · ${Math.floor(dur/60)}m ${dur%60}s`);
  act('≡','Call summary saved','Transcript, recording and outcome logged');
  const sl=S.slots,bits=[sl.people&&`${sl.people} guests`,sl.bhk&&`${sl.bhk} BHK`,sl.budget,sl.course,sl.day&&sl.day.label,sl.time,sl.name].filter(Boolean);
  const sum=S.hand?'Caller asked for a person, warm transfer with full context':bits.length?`${outcome}: ${bits.join(', ')}`:(S.log.filter(x=>x[0]==='c').map(x=>x[1]).join(' / '));
- $('sumBox').innerHTML=`<div class="sum"><h3>Call summary</h3><dl><div><dt>Outcome</dt><dd>${esc(outcome)}</dd></div><div><dt>Duration</dt><dd>${Math.floor(dur/60)}m ${dur%60}s</dd></div><div><dt>Language</dt><dd>${esc(LANG_LBL[S.lang])}</dd></div><div><dt>Sentiment</dt><dd>${S.stage==='done'&&!S.hand?'Positive':'Neutral'}</dd></div></dl></div>`;
+ $('sumBox').innerHTML=`<div class="sum"><h3>Call summary</h3><dl><div><dt>Outcome</dt><dd>${esc(outcome)}</dd></div><div><dt>Duration</dt><dd>${Math.floor(dur/60)}m ${dur%60}s</dd></div><div><dt>Language</dt><dd>${esc(LANG_LBL[S.lang])}</dd></div><div><dt>Sentiment</dt><dd>${S.stage==='done'&&!S.hand&&!S.noBook?'Positive':'Neutral'}</dd></div></dl></div>`;
  session.unshift({time:hm(new Date()),agent:A.kb.business,caller:'You (demo)',lang:LANG_LBL[S.lang],out:outcome,dur:`${Math.floor(dur/60)}:${String(dur%60).padStart(2,'0')}`,sum:sum.slice(0,90)});
  renderDash();
  $('cbar').hidden=true;$('intent').hidden=true;
